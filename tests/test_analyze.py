@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -68,7 +69,9 @@ class AnalyzeFixtureTest(unittest.TestCase):
         self.assertAlmostEqual(self.main.cost, 0.07211)
 
     def test_detects_two_breaks_with_causes(self) -> None:
-        self.assertEqual([brk.cause for brk in self.main.breaks], [CAUSE_EXPIRED, CAUSE_INVALIDATED])
+        self.assertEqual(
+            [brk.cause for brk in self.main.breaks], [CAUSE_EXPIRED, CAUSE_INVALIDATED]
+        )
 
     def test_lost_tokens(self) -> None:
         self.assertEqual([brk.lost_tokens for brk in self.main.breaks], [21600, 22000])
@@ -90,7 +93,9 @@ class AnalyzeFixtureTest(unittest.TestCase):
     def test_ttl_override_reclassifies(self) -> None:
         sessions = claude.parse_file(FIXTURE)
         report = analyze_session(sessions[0], PRICING, ttl_seconds=1000)
-        self.assertEqual([brk.cause for brk in report.breaks], [CAUSE_INVALIDATED, CAUSE_INVALIDATED])
+        self.assertEqual(
+            [brk.cause for brk in report.breaks], [CAUSE_INVALIDATED, CAUSE_INVALIDATED]
+        )
 
     def test_one_hour_writes_extend_ttl(self) -> None:
         t0 = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
@@ -105,6 +110,19 @@ class AnalyzeFixtureTest(unittest.TestCase):
         second = _request(t0 + timedelta(seconds=1000), 6000)
         report = analyze_session(_session([first, second]), PRICING)
         self.assertEqual([brk.cause for brk in report.breaks], [CAUSE_INVALIDATED])
+
+    def test_ttl_boundary_is_expired(self) -> None:
+        t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        report = analyze_session(
+            _session(
+                [
+                    _request(t0, 5000, cache_write=5000),
+                    _request(t0 + timedelta(seconds=300), 5000),
+                ]
+            ),
+            PRICING,
+        )
+        self.assertEqual([brk.cause for brk in report.breaks], [CAUSE_EXPIRED])
 
 
 class AnalyzeSyntheticTest(unittest.TestCase):
@@ -147,6 +165,21 @@ class AnalyzeSyntheticTest(unittest.TestCase):
             PRICING,
         )
         self.assertEqual(report.breaks, [])
+
+    def test_chain_links_prevent_false_pairing(self) -> None:
+        t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        first = replace(_request(t0, 5000, cache_write=5000), request_id="a")
+        warm = replace(
+            _request(t0 + timedelta(seconds=10), 500, cache_read=500),
+            request_id="b",
+            prev_id="a",
+        )
+        suspect = replace(
+            _request(t0 + timedelta(seconds=20), 5000), request_id="c", prev_id="a"
+        )
+        report = analyze_session(_session([first, warm, suspect]), PRICING)
+        self.assertEqual(len(report.breaks), 1)
+        self.assertEqual(report.breaks[0].lost_tokens, 5000)
 
     def test_recommendation_when_cache_disabled(self) -> None:
         t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)

@@ -127,8 +127,9 @@ def render(report: Report, *, color: bool | None = None, top: int = 10) -> str:
     if report.unknown_cost_requests:
         known = report.requests - report.unknown_cost_requests
         cost_rows.append(("priced", f"{known}/{report.requests} reqs"))
-    if report.requests:
-        cost_rows.append(("avg/req", format_usd(report.cost / report.requests)))
+    priced = report.requests - report.unknown_cost_requests
+    if priced:
+        cost_rows.append(("avg/req", format_usd(report.cost / priced)))
     lines.append(style.bold("tokens") + " " * 13 + style.bold("cost"))
     for index in range(max(len(token_rows), len(cost_rows))):
         left = token_rows[index] if index < len(token_rows) else ("", "")
@@ -143,14 +144,15 @@ def render(report: Report, *, color: bool | None = None, top: int = 10) -> str:
     for session in report.sessions:
         session_rows.append(_session_row(session, unicode_ok))
     hit_colors: list[Colorizer | None] = [None, None, _hit_colorizer(style), None, None, style.cyan]
-    for index, line in enumerate(_table(session_rows, "llllll", hit_colors, style)):
-        lines.append("  " + line if index else "  " + line)
+    for line in _table(session_rows, "llllll", hit_colors, style):
+        lines.append("  " + line)
     lines.append("")
 
     breaks = report.breaks
     if breaks:
-        lines.append(style.bold(f"cache breaks") + style.dim(f"  (top {min(top, len(breaks))})"))
-        break_rows: list[list[str]] = [["when", "session", "gap", "lost", "extra", "cause", "after"]]
+        lines.append(style.bold("cache breaks") + style.dim(f"  (top {min(top, len(breaks))})"))
+        headers = ["when", "session", "gap", "lost", "extra", "cause", "after"]
+        break_rows: list[list[str]] = [headers]
         for brk in breaks[:top]:
             break_rows.append(
                 [
@@ -239,7 +241,10 @@ def _table(
     for row_index, row in enumerate(rows):
         cells: list[str] = []
         for index, cell in enumerate(row):
-            padded = cell.rjust(widths[index]) if aligns[index] == "r" else cell.ljust(widths[index])
+            if aligns[index] == "r":
+                padded = cell.rjust(widths[index])
+            else:
+                padded = cell.ljust(widths[index])
             colorizer = colorizers[index] if colorizers and index < len(colorizers) else None
             if row_index > 0 and colorizer is not None:
                 padded = colorizer(padded)

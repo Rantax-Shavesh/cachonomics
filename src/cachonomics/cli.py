@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import sys
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from cachonomics import __version__
 from cachonomics.analyze import build_report
-from cachonomics.model import Session
+from cachonomics.model import Session, sort_requests
 from cachonomics.pricing import Pricing
 from cachonomics.render import jsondoc, markdown, text
 from cachonomics.sources import claude, load_file
@@ -72,14 +73,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     report.add_argument(
         "--min-break-tokens",
-        type=int,
+        type=_non_negative_int,
         default=1024,
         metavar="N",
         help="ignore breaks on prompts smaller than N tokens (default: 1024)",
     )
     report.add_argument(
         "--top",
-        type=int,
+        type=_non_negative_int,
         default=10,
         metavar="N",
         help="maximum breaks listed (default: 10)",
@@ -145,7 +146,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"cachonomics: note: skipped {skipped} file(s) that no source adapter recognized.",
             file=sys.stderr,
         )
-    return 0
+    return 1 if errors else 0
 
 
 def _collect(paths: Sequence[Path]) -> tuple[list[Session], int, list[str]]:
@@ -154,6 +155,7 @@ def _collect(paths: Sequence[Path]) -> tuple[list[Session], int, list[str]]:
     errors: list[str] = []
     for path in paths:
         if str(path) == "-":
+            _force_utf8(sys.stdin)
             sessions.extend(claude.parse_lines(sys.stdin))
             continue
         if not path.exists():
@@ -171,7 +173,39 @@ def _collect(paths: Sequence[Path]) -> tuple[list[Session], int, list[str]]:
                 continue
             _, parsed = loaded
             sessions.extend(parsed)
-    return sessions, skipped, errors
+    return _merge_sessions(sessions), skipped, errors
+
+
+def _merge_sessions(sessions: list[Session]) -> list[Session]:
+    """Merge streams repeated across files (backups, copies) by message id."""
+    merged: dict[tuple[str, str], Session] = {}
+    order: list[tuple[str, str]] = []
+    for session in sessions:
+        key = (session.session_id, session.stream)
+        target = merged.get(key)
+        if target is None:
+            merged[key] = Session(
+                session_id=session.session_id,
+                stream=session.stream,
+                source=session.source,
+                requests=list(session.requests),
+            )
+            order.append(key)
+            continue
+        seen = {request.message_id for request in target.requests if request.message_id}
+        for request in session.requests:
+            if request.message_id is not None and request.message_id in seen:
+                continue
+            target.requests.append(request)
+        target.requests = sort_requests(target.requests)
+    return [merged[key] for key in order]
+
+
+def _force_utf8(stream: object) -> None:
+    reconfigure = getattr(stream, "reconfigure", None)
+    if callable(reconfigure):
+        with contextlib.suppress(OSError, ValueError):
+            reconfigure(encoding="utf-8", errors="replace")
 
 
 def _discover(directory: Path) -> list[Path]:
@@ -210,11 +244,23 @@ def _filter_sessions(
 
 def _parse_since(value: str) -> datetime:
     try:
-        return datetime.fromisoformat(value)
+        parsed = datetime.fromisoformat(value)
     except ValueError as error:
         raise argparse.ArgumentTypeError(
             f"invalid date {value!r}; use ISO format like 2026-01-31"
         ) from error
+    # Report timestamps are displayed in UTC; a date without a zone means UTC.
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def _non_negative_int(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(f"invalid integer {value!r}") from error
+    if number < 0:
+        raise argparse.ArgumentTypeError("must be zero or greater")
+    return number
 
 
 def _parse_ttl(value: str) -> float:

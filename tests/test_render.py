@@ -13,7 +13,9 @@ from cachonomics.render import jsondoc, markdown, text
 from cachonomics.sources import claude
 
 FIXTURE = Path(__file__).parent / "fixtures" / "claude_session.jsonl"
-PRICING = Pricing({"sonnet": Price(input=1, output=1, cache_read=0.1, cache_write_5m=1, cache_write_1h=1)})
+PRICING = Pricing(
+    {"sonnet": Price(input=1, output=1, cache_read=0.1, cache_write_5m=1, cache_write_1h=1)}
+)
 
 
 class FormattingTest(unittest.TestCase):
@@ -69,6 +71,7 @@ class RendererTest(unittest.TestCase):
         self.assertIn("| Session | Requests |", output)
         self.assertIn("## Cache breaks", output)
         self.assertIn("## Tips", output)
+        self.assertIn("Unpriced requests", output)
 
     def test_text_no_color(self) -> None:
         output = text.render(self.report, color=False)

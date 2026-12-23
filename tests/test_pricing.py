@@ -19,8 +19,16 @@ class PricingTest(unittest.TestCase):
         self.assertIsNone(pricing.price_for("mystery-model"))
 
     def test_cost_uses_each_token_class(self) -> None:
-        pricing = Pricing({"m": Price(input=1, output=10, cache_read=0.1, cache_write_5m=1.25, cache_write_1h=2)})
-        usage = Usage(input_tokens=1_000_000, cache_read=1_000_000, cache_write_5m=1_000_000, cache_write_1h=1_000_000, output_tokens=1_000_000)
+        pricing = Pricing(
+            {"m": Price(input=1, output=10, cache_read=0.1, cache_write_5m=1.25, cache_write_1h=2)}
+        )
+        usage = Usage(
+            input_tokens=1_000_000,
+            cache_read=1_000_000,
+            cache_write_5m=1_000_000,
+            cache_write_1h=1_000_000,
+            output_tokens=1_000_000,
+        )
         cost = pricing.cost("m", usage)
         self.assertIsNotNone(cost)
         assert cost is not None
@@ -32,7 +40,17 @@ class PricingTest(unittest.TestCase):
     def test_override_file_merges_defaults(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "prices.json"
-            path.write_text(json.dumps({"sonnet": {"input": 2.5}, "local": {"input": 0, "output": 0, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0}}))
+            payload = {
+                "sonnet": {"input": 2.5},
+                "local": {
+                    "input": 0,
+                    "output": 0,
+                    "cache_read": 0,
+                    "cache_write_5m": 0,
+                    "cache_write_1h": 0,
+                },
+            }
+            path.write_text(json.dumps(payload))
             pricing = Pricing.from_file(path)
             sonnet = pricing.price_for("sonnet")
             assert sonnet is not None
@@ -53,6 +71,29 @@ class PricingTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "prices.json"
             path.write_text(json.dumps([1, 2]))
+            with self.assertRaises(ValueError):
+                Pricing.from_file(path)
+
+    def test_longest_fragment_wins(self) -> None:
+        specific = Price(input=99, output=99, cache_read=9, cache_write_5m=9, cache_write_1h=9)
+        pricing = Pricing({"opus": DEFAULT_PRICES["opus"], "opus-4": specific})
+        self.assertEqual(pricing.price_for("claude-opus-4-5"), specific)
+        self.assertEqual(pricing.price_for("claude-opus-3"), DEFAULT_PRICES["opus"])
+
+    def test_partial_new_key_reuses_matching_default(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prices.json"
+            path.write_text(json.dumps({"opus-4": {"input": 99}}))
+            pricing = Pricing.from_file(path)
+            price = pricing.price_for("claude-opus-4-5")
+            assert price is not None
+            self.assertEqual(price.input, 99)
+            self.assertEqual(price.cache_read, DEFAULT_PRICES["opus"].cache_read)
+
+    def test_partial_unknown_key_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prices.json"
+            path.write_text(json.dumps({"brand-new-model": {"input": 1}}))
             with self.assertRaises(ValueError):
                 Pricing.from_file(path)
 

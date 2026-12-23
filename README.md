@@ -82,14 +82,14 @@ cachonomics report --ttl 3600 --min-break-tokens 2048
 cachonomics report --pricing examples/pricing.json
 ```
 
-Exit codes: `0` success, `1` no data or an input error, `2` bad usage.
+Exit codes: `0` success, `1` no data or an input error (a report still prints when some files parsed), `2` bad usage. `--since` assumes UTC when the value has no timezone, matching the timestamps in the report.
 
 ## Supported sources
 
 | Source | Format | Notes |
 | --- | --- | --- |
-| Claude Code | JSONL under `~/.claude/projects` | Main and subagent (`isSidechain`) streams are analyzed separately; duplicate streamed entries are de-duplicated. |
-| CSV | One request per row | Column names are matched against common aliases - see `cachonomics/sources/csv_source.py`. Useful for exports from other tools. |
+| Claude Code | JSONL under `~/.claude/projects` | Main stream and each subagent are analyzed separately using the `parentUuid` tree - branches and rewinds never get paired with unrelated neighbours. Duplicate streamed entries are de-duplicated. |
+| CSV | One request per row | Column names are matched against common aliases - see `cachonomics/sources/csv_source.py`. OpenAI-style `prompt_tokens` rows are handled without double counting cached tokens. |
 
 Planned: Codex rollout files (`.jsonl.zst`), OpenCode once it persists usage locally. Adapters are small - see [CONTRIBUTING.md](CONTRIBUTING.md) if you want to add yours.
 
@@ -100,7 +100,7 @@ The heuristics are deliberately simple and documented, because a transcript does
 1. Requests in a stream are compared in order. A break requires that the previous request actually had cache activity (`cache_read + cache_write > 0`) - uncached conversations are not "breaks".
 2. Both prompts must be at least `--min-break-tokens` (default 1024), since providers do not cache tiny prompts.
 3. The current request's `cache_read` must be below 50% of the previous prompt size.
-4. Cause: a gap longer than the TTL (300s, or 3600s when 1-hour writes are present, or `--ttl`) is `expired`; a prompt that more than halved is `compacted`; anything else mid-activity is `invalidated`.
+4. Cause: a gap at or beyond the TTL (300s, 3600s when that request wrote a 1-hour cache, or `--ttl`) is `expired`; a prompt that more than halved is `compacted`; anything else mid-activity is `invalidated`.
 
 Extra cost per break is estimated as `lost_tokens × (input_price − cache_read_price)`: the premium you paid over an ideal cache hit. Treat it as a directional estimate, not an invoice.
 
@@ -114,7 +114,7 @@ Prices are USD per million tokens. The built-in table is a snapshot and provider
 }
 ```
 
-Unknown models are reported as tokens only (`extra: ?`), never guessed.
+Unknown models are reported as tokens only (`extra: ?`), never guessed. Keys match model names as case-insensitive substrings, longest first (so `opus-4` beats `opus`); a brand-new key must define all five fields or match an existing entry.
 
 ## In CI
 

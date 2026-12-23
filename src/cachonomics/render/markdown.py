@@ -16,6 +16,8 @@ def render(report: Report, *, top: int = 10) -> str:
         "",
         "## Totals",
         "",
+    ]
+    totals = [
         "| Metric | Value |",
         "| --- | ---: |",
         f"| Prompt tokens | {report.prompt_tokens:,} |",
@@ -25,8 +27,10 @@ def render(report: Report, *, top: int = 10) -> str:
         f"| Cache hit ratio | {report.hit_ratio:.0%} |",
         f"| Estimated cost | ${report.cost:.2f} |",
         f"| Wasted on breaks | ${report.wasted_cost:.2f} |",
-        "",
     ]
+    if report.unknown_cost_requests:
+        totals.append(f"| Unpriced requests | {report.unknown_cost_requests} |")
+    lines.extend(totals + [""])
 
     lines.extend(
         [

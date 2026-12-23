@@ -10,7 +10,10 @@ a price object::
                   "cache_write_5m": 3.75, "cache_write_1h": 6}
     }
 
-Keys already in the defaults are merged field by field, new keys are added.
+Keys are matched against the model string as case-insensitive substrings,
+longest fragment first, so a ``opus-4`` entry wins over a generic ``opus``
+one. Overrides for an existing key are merged field by field; a brand-new key
+must either match an existing entry or define all five fields.
 """
 
 from __future__ import annotations
@@ -35,9 +38,15 @@ class Price:
 
 DEFAULT_PRICES: dict[str, Price] = {
     # Snapshot only - check the provider's pricing page before trusting these.
-    "opus": Price(input=15.0, output=75.0, cache_read=1.5, cache_write_5m=18.75, cache_write_1h=30.0),
-    "sonnet": Price(input=3.0, output=15.0, cache_read=0.3, cache_write_5m=3.75, cache_write_1h=6.0),
-    "haiku": Price(input=1.0, output=5.0, cache_read=0.1, cache_write_5m=1.25, cache_write_1h=2.0),
+    "opus": Price(
+        input=15.0, output=75.0, cache_read=1.5, cache_write_5m=18.75, cache_write_1h=30.0
+    ),
+    "sonnet": Price(
+        input=3.0, output=15.0, cache_read=0.3, cache_write_5m=3.75, cache_write_1h=6.0
+    ),
+    "haiku": Price(
+        input=1.0, output=5.0, cache_read=0.1, cache_write_5m=1.25, cache_write_1h=2.0
+    ),
 }
 
 
@@ -53,11 +62,15 @@ class Pricing:
         return dict(self._prices)
 
     def price_for(self, model: str) -> Price | None:
-        """Return the price for ``model`` or None when it is unknown."""
+        """Return the price for ``model`` or None when it is unknown.
+
+        Fragments are matched as case-insensitive substrings, longest first,
+        so a specific ``opus-4`` entry beats a generic ``opus`` one.
+        """
         needle = model.lower()
-        for fragment, price in self._prices.items():
+        for fragment in sorted(self._prices, key=len, reverse=True):
             if fragment.lower() in needle:
-                return price
+                return self._prices[fragment]
         return None
 
     def cost(self, model: str, usage: Usage) -> float | None:
@@ -91,8 +104,21 @@ class Pricing:
                 raise ValueError(f"{path}: price for {fragment!r} must be an object")
             unknown = set(override) - valid
             if unknown:
-                raise ValueError(f"{path}: unknown price fields for {fragment!r}: {sorted(unknown)}")
+                raise ValueError(
+                    f"{path}: unknown price fields for {fragment!r}: {sorted(unknown)}"
+                )
             base = prices.get(fragment)
+            if base is None:
+                for candidate in sorted(prices, key=len, reverse=True):
+                    if candidate.lower() in fragment.lower():
+                        base = prices[candidate]
+                        break
+            missing = valid - set(override)
+            if base is None and missing:
+                raise ValueError(
+                    f"{path}: new price {fragment!r} must define every field "
+                    f"(missing {sorted(missing)}) or reuse an existing model name"
+                )
             merged = {
                 name: float(override.get(name, getattr(base, name) if base else 0.0))
                 for name in valid

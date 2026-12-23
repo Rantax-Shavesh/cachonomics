@@ -19,7 +19,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 
 from cachonomics.model import Request, Session
 from cachonomics.pricing import Pricing
@@ -190,15 +190,16 @@ def analyze_session(
     min_prompt_tokens: int = MIN_PROMPT_TOKENS,
     break_ratio: float = BREAK_HIT_RATIO,
 ) -> SessionReport:
-    """Detect breaks in one session stream and price everything."""
+    """Detect breaks in one session stream and price everything.
+
+    When the requests carry parent-chain links (``prev_id``), each request is
+    only compared with its real predecessor in the conversation - branches,
+    rewinds and subagent chains never get paired with unrelated neighbours.
+    Without links, consecutive requests are compared in order.
+    """
     report = SessionReport(session=session)
-    ttl = ttl_seconds
-    if ttl is None:
-        ttl = (
-            ONE_HOUR_TTL_SECONDS
-            if any(request.usage.cache_write_1h for request in session.requests)
-            else DEFAULT_TTL_SECONDS
-        )
+    by_id = {request.request_id: request for request in session.requests if request.request_id}
+    chained = any(request.prev_id for request in session.requests)
     previous: Request | None = None
     for request in session.requests:
         usage = request.usage
@@ -211,9 +212,20 @@ def analyze_session(
             report.unknown_cost_requests += 1
         else:
             report.cost += cost
-        if previous is not None:
+        if chained:
+            predecessor = by_id.get(request.prev_id) if request.prev_id else None
+        else:
+            predecessor = previous
+        if predecessor is not None:
+            ttl = ttl_seconds
+            if ttl is None:
+                ttl = (
+                    ONE_HOUR_TTL_SECONDS
+                    if predecessor.usage.cache_write_1h
+                    else DEFAULT_TTL_SECONDS
+                )
             brk = _detect_break(
-                previous,
+                predecessor,
                 request,
                 pricing,
                 ttl_seconds=ttl,
@@ -248,7 +260,7 @@ def _detect_break(
     if cur.cache_read >= prev.prompt_tokens * break_ratio:
         return None
     gap = _gap_seconds(previous.ts, current.ts)
-    if gap is not None and gap > ttl_seconds:
+    if gap is not None and gap >= ttl_seconds:
         cause = CAUSE_EXPIRED
     elif cur.prompt_tokens * 2 < prev.prompt_tokens:
         cause = CAUSE_COMPACTED
@@ -278,10 +290,12 @@ def _detect_break(
 def _gap_seconds(previous: datetime | None, current: datetime | None) -> float | None:
     if previous is None or current is None:
         return None
-    try:
-        return (current - previous).total_seconds()
-    except TypeError:  # one timestamp aware, the other naive
-        return None
+    return (_as_utc(current) - _as_utc(previous)).total_seconds()
+
+
+def _as_utc(moment: datetime) -> datetime:
+    """Normalize to aware UTC; naive timestamps are assumed to be UTC."""
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
 def recommendations(report: Report) -> list[str]:
@@ -303,7 +317,9 @@ def recommendations(report: Report) -> list[str]:
         )
     if invalidated:
         tools = Counter(
-            brk.tool_before for brk in all_breaks if brk.cause == CAUSE_INVALIDATED and brk.tool_before
+            brk.tool_before
+            for brk in all_breaks
+            if brk.cause == CAUSE_INVALIDATED and brk.tool_before
         )
         detail = ""
         if tools:

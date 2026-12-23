@@ -53,6 +53,8 @@ class Request:
     usage: Usage
     tool_before: str | None = None
     message_id: str | None = None
+    request_id: str | None = None
+    prev_id: str | None = None
 
 
 @dataclass
@@ -78,7 +80,11 @@ class Session:
 
 
 def sort_requests(requests: list[Request]) -> list[Request]:
-    """Order requests chronologically; entries without a timestamp keep their place."""
+    """Order requests chronologically.
+
+    Timestamped requests are sorted by time; requests without a timestamp are
+    placed after them in their original order.
+    """
     return sorted(
         requests,
         key=lambda request: (request.ts is None, request.ts.timestamp() if request.ts else 0.0),

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cachonomics"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Prompt-cache forensics for coding-agent sessions: find cache breaks, attribute their cost, and stop re-paying for context you already sent."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -39,8 +39,16 @@ dependencies = []
 [project.scripts]
 cachonomics = "cachonomics.cli:main"
 
+# Uncomment once the repository is public (see LAUNCH.md):
+# [project.urls]
+# Homepage = "https://github.com/<you>/cachonomics"
+# Issues = "https://github.com/<you>/cachonomics/issues"
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.dynamic]
+version = { attr = "cachonomics.__version__" }
 
 [tool.setuptools.package-data]
 cachonomics = ["py.typed"]
