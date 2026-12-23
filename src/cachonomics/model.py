@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +77,17 @@ class Session:
         if self.stream == "main":
             return self.session_id
         return f"{self.session_id} ({self.stream})"
+
+
+def parse_iso_utc(value: object) -> datetime | None:
+    """Parse an ISO timestamp, assuming UTC when it has no timezone."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
 def sort_requests(requests: list[Request]) -> list[Request]:

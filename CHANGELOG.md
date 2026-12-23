@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Codex CLI rollout adapter (plain `.jsonl`, and `.jsonl.zst` with the optional
+  `zstandard` extra): reads `token_count` events for usage and `turn_context`
+  for the model name.
+- `--fail-over-budget USD` CI gate: exits 1 when the estimated cost exceeds the
+  budget.
+
 ### Fixed
 
 - Chain-aware analysis: subagent chains, rewinds and branches are split by their

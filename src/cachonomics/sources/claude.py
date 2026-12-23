@@ -19,11 +19,10 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable
 from dataclasses import replace
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from cachonomics.model import Request, Session, Usage, sort_requests
+from cachonomics.model import Request, Session, Usage, parse_iso_utc, sort_requests
 
 NAME = "claude-code"
 
@@ -117,7 +116,7 @@ def parse_lines(lines: Iterable[str], origin: str = "<stdin>") -> list[Session]:
                 stream="subagent" if is_side else "main",
                 source=NAME,
                 model=str(message.get("model") or "unknown"),
-                ts=_parse_ts(obj.get("timestamp")),
+                ts=parse_iso_utc(obj.get("timestamp")),
                 usage=usage,
                 tool_before=None if request_uuid is not None else legacy_tool.get(key),
                 message_id=str(message_id) if message_id else None,
@@ -324,13 +323,3 @@ def _load(raw: str) -> dict[str, Any] | None:
     except json.JSONDecodeError:
         return None
     return obj if isinstance(obj, dict) else None
-
-
-def _parse_ts(value: object) -> datetime | None:
-    if not isinstance(value, str) or not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)

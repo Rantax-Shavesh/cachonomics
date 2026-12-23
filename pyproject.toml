@@ -36,6 +36,9 @@ classifiers = [
 ]
 dependencies = []
 
+[project.optional-dependencies]
+zstd = ["zstandard"]
+
 [project.scripts]
 cachonomics = "cachonomics.cli:main"
 

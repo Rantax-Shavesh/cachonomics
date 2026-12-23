@@ -85,6 +85,12 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="N",
         help="maximum breaks listed (default: 10)",
     )
+    report.add_argument(
+        "--fail-over-budget",
+        type=_non_negative_float,
+        metavar="USD",
+        help="exit 1 when the estimated cost exceeds this many US dollars (CI gate)",
+    )
     report.add_argument("--no-color", action="store_true", help="disable ANSI colors")
     return parser
 
@@ -146,6 +152,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"cachonomics: note: skipped {skipped} file(s) that no source adapter recognized.",
             file=sys.stderr,
         )
+    if args.fail_over_budget is not None and report.cost > args.fail_over_budget:
+        scope = " (priced requests only)" if report.unknown_cost_requests else ""
+        print(
+            f"cachonomics: estimated cost ${report.cost:.2f}{scope} exceeds the budget "
+            f"of ${args.fail_over_budget:.2f}",
+            file=sys.stderr,
+        )
+        return 1
     return 1 if errors else 0
 
 
@@ -210,7 +224,7 @@ def _force_utf8(stream: object) -> None:
 
 def _discover(directory: Path) -> list[Path]:
     files: list[Path] = []
-    for pattern in ("*.jsonl", "*.csv"):
+    for pattern in ("*.jsonl", "*.jsonl.zst", "*.csv"):
         files.extend(sorted(p for p in directory.rglob(pattern) if p.is_file()))
     return files
 
@@ -258,6 +272,16 @@ def _non_negative_int(value: str) -> int:
         number = int(value)
     except ValueError as error:
         raise argparse.ArgumentTypeError(f"invalid integer {value!r}") from error
+    if number < 0:
+        raise argparse.ArgumentTypeError("must be zero or greater")
+    return number
+
+
+def _non_negative_float(value: str) -> float:
+    try:
+        number = float(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(f"invalid number {value!r}") from error
     if number < 0:
         raise argparse.ArgumentTypeError("must be zero or greater")
     return number

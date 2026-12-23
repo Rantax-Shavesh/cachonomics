@@ -99,6 +99,17 @@ class CliTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             _run(["report", str(FIXTURE), "--top", "-1"])
 
+    def test_budget_gate_fails(self) -> None:
+        code, _, err = _run(
+            ["report", str(FIXTURE), "--no-color", "--fail-over-budget", "0.001"]
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("budget", err)
+
+    def test_budget_gate_passes(self) -> None:
+        code, _, _ = _run(["report", str(FIXTURE), "--no-color", "--fail-over-budget", "100"])
+        self.assertEqual(code, 0)
+
     def test_invalid_pricing_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "prices.json"

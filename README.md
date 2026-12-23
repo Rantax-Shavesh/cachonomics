@@ -87,18 +87,22 @@ cachonomics report --json | jq .totals
 cachonomics report --since 2026-12-01 --session 2e6d
 cachonomics report --ttl 3600 --min-break-tokens 2048
 cachonomics report --pricing examples/pricing.json
+
+# CI gate: exit 1 when the estimated cost passes a budget
+cachonomics report --fail-over-budget 5
 ```
 
-Exit codes: `0` success, `1` no data or an input error (a report still prints when some files parsed), `2` bad usage. `--since` assumes UTC when the value has no timezone, matching the timestamps in the report.
+Exit codes: `0` success, `1` no data, an input error or a failed `--fail-over-budget` gate (a report still prints when some files parsed), `2` bad usage. `--since` assumes UTC when the value has no timezone, matching the timestamps in the report.
 
 ## Supported sources
 
 | Source | Format | Notes |
 | --- | --- | --- |
 | Claude Code | JSONL under `~/.claude/projects` | Main stream and each subagent are analyzed separately using the `parentUuid` tree - branches and rewinds never get paired with unrelated neighbours. Duplicate streamed entries are de-duplicated. |
+| Codex CLI | Rollout JSONL under `~/.codex/sessions` | Token counts come from `token_count` events; cached input is subtracted from input. `.zst` rollouts need `pip install cachonomics[zstd]`. |
 | CSV | One request per row | Column names are matched against common aliases - see `cachonomics/sources/csv_source.py`. OpenAI-style `prompt_tokens` rows are handled without double counting cached tokens. |
 
-Planned: Codex rollout files (`.jsonl.zst`), OpenCode once it persists usage locally. Adapters are small - see [CONTRIBUTING.md](CONTRIBUTING.md) if you want to add yours.
+Planned: OpenCode once it persists usage locally. Adapters are small - see [CONTRIBUTING.md](CONTRIBUTING.md) if you want to add yours.
 
 ## How breaks are detected
 

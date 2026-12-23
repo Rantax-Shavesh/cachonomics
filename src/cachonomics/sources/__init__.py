@@ -6,13 +6,14 @@ from collections.abc import Callable
 from pathlib import Path
 
 from cachonomics.model import Session
-from cachonomics.sources import claude, csv_source
+from cachonomics.sources import claude, codex, csv_source
 
 Matcher = Callable[[Path], bool]
 Parser = Callable[[Path], list[Session]]
 
 _ADAPTERS: tuple[tuple[str, Matcher, Parser], ...] = (
     (claude.NAME, claude.matches, claude.parse_file),
+    (codex.NAME, codex.matches, codex.parse_file),
     (csv_source.NAME, csv_source.matches, csv_source.parse_file),
 )
 
