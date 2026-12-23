@@ -84,6 +84,15 @@ class RendererTest(unittest.TestCase):
         output = text.render(self.report, color=True)
         self.assertIn("\x1b[1m", output)
 
+    def test_text_quiet_only_totals(self) -> None:
+        output = text.render(self.report, color=False, quiet=True)
+        self.assertIn("cache hit", output)
+        self.assertIn("total", output)
+        self.assertNotIn("cachonomics", output)
+        self.assertNotIn("sessions", output)
+        self.assertNotIn("cache breaks", output)
+        self.assertNotIn("tips", output)
+
 
 if __name__ == "__main__":
     unittest.main()

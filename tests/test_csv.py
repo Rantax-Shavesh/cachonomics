@@ -72,6 +72,15 @@ class CsvAdapterTest(unittest.TestCase):
         self.assertEqual(usage.cache_read, 8000)
         self.assertEqual(usage.prompt_tokens, 10000)
 
+    def test_cache_read_aliases(self) -> None:
+        for header in ("cache_read_tokens", "prompt_cache_hit_tokens", "cached_input_tokens"):
+            with self.subTest(header=header), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "aliases.csv"
+                path.write_text(f"{header},output_tokens\n1234,10\n", encoding="utf-8")
+                self.assertTrue(csv_source.matches(path))
+                usage = csv_source.parse_file(path)[0].requests[0].usage
+                self.assertEqual(usage.cache_read, 1234)
+
     def test_negative_values_are_clamped(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "bad.csv"

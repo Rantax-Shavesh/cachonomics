@@ -13,6 +13,11 @@ All notable changes to this project are documented here. The format follows
   for the model name.
 - `--fail-over-budget USD` CI gate: exits 1 when the estimated cost exceeds the
   budget.
+- `--quiet` for text output: prints only the totals summary, without the
+  sessions, cache-breaks and tips tables (`--json` and `--markdown` are
+  unchanged).
+- More CSV aliases for cache-read tokens: `cache_read_tokens`,
+  `prompt_cache_hit_tokens` and `cached_input_tokens`.
 
 ### Fixed
 
