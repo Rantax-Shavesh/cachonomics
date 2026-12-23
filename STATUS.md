@@ -8,7 +8,8 @@ Repo: `D:\OPENCODE\cachonomics` · GitHub: `Rantax-Shavesh/cachonomics` · Phase
 | Wave 1 | builder (general) - python-pro, verification-loop | CLI: `--quiet` mode + extra CSV aliases → [PR #1](https://github.com/Rantax-Shavesh/cachonomics/pull/1) | 85 tests OK, mypy strict OK, ruff OK | done |
 | Wave 1 | docs builder (general) - code-documenter | README/docs conversion pass → [PR #2](https://github.com/Rantax-Shavesh/cachonomics/pull/2) | 81 tests OK, links verified, docs-only | done |
 | Wave 2 | auditor (general, fresh context) | Deep read-only audit → `audits/wave1-2026-12-23.md` | 15 findings (4 high, 8 medium, 3 low) | done |
-| Wave 2 | auditor (fresh context) | Reviewing the PR #1 diff | pending | running |
+| Wave 2 | auditor (fresh context) | Reviewing the PR #1 diff | PASS - 5 low findings | done |
+| Wave 3 | PR #1 builder follow-up | Addressing the 5 low findings on `auto/wave1-cli` | pending | running |
 | Wave 2 | auditor (fresh context) | Reviewing the PR #2 diff | pending | running |
 | Wave 3 | fixer A (general) - verification-loop | Sources robustness: cyclic chains, non-finite values, single-pass parse, BOM, stdin dispatch, over-claiming probe, zstd hint | pending | running |
 | Wave 3 | fixer B (general) - security-reviewer | Render hardening: markdown + terminal escape injection | pending | running |
