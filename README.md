@@ -1,0 +1,154 @@
+# cachonomics
+
+**Prompt-cache forensics for coding-agent sessions.** Find the cache breaks that quietly re-bill your context, see what they cost, and fix the habits behind them.
+
+Zero dependencies. Runs offline on the transcripts already on your disk.
+
+```console
+$ cachonomics report
+cachonomics 0.1.0 · 2 session(s) · 6 request(s)
+
+tokens             cost
+  prompt        115.8k     total     $0.285
+  cache read     44.1k     breaks    $0.118 wasted
+  cache write    67.5k     avg/req   $0.047
+  output          1.3k
+  cache hit        38%
+
+sessions
+  id             reqs  hit  cost    breaks  cache reuse
+  s1             5     40%  $0.278  2       ▁█▁█▁
+  s1 (subagent)  1     0%   $0.007  0       ▁
+
+cache breaks  (top 2)
+  when              session  gap   lost   extra  cause        after
+  2026-01-01 10:13  s1       60s  22.0k  $0.059  invalidated  Read
+  2026-01-01 10:12  s1       12m  21.6k  $0.058  expired      Edit
+
+tips
+  - 1 cache break(s) followed an idle gap longer than the TTL. Batch prompts together, or enable the 1-hour cache for long-running sessions.
+  - 1 break(s) happened mid-activity, where something changed the prompt prefix (new tool output, file edits, model switch). Most frequent tool before a break: Read (1).
+```
+
+## Why
+
+Agents re-send their whole conversation on every request. Providers make that affordable with **prompt caching**: a cached prefix is re-read at a fraction of the input price. But caches are fragile:
+
+- they expire after a few minutes of idle time (5 minutes by default, 1 hour with the longer TTL),
+- any change to the prompt prefix - new tool output, an edited instruction file, a model switch - invalidates them,
+- and when they break, your entire context is re-billed as fresh input or as a cache write, which costs *more* than input.
+
+A single break in a long session can cost more than everything else you did that day. `cachonomics` reads your session transcripts, reconstructs each request's cache behavior, and tells you exactly where the money went.
+
+## What it finds
+
+- **Cache breaks**, request by request: when the prompt was previously cached but got re-processed anyway.
+- **A cause for each break**: `expired` (idle past the TTL), `invalidated` (something changed mid-activity), `compacted` (context was compacted), or `unknown` (no timestamps).
+- **The damage**: tokens lost and the extra dollars paid, using a configurable price table.
+- **The culprit, when there is one**: the last tool call before the break, so `Bash (115)` patterns jump out.
+- **Advice** derived from those patterns - including detecting transcripts where prompt caching is disabled entirely.
+
+## Install
+
+```console
+pipx install cachonomics      # recommended
+# or
+uvx cachonomics report
+# or, from a checkout
+python -m pip install -e .
+```
+
+Requires Python 3.10+.
+
+## Usage
+
+```console
+# auto-detects ~/.claude/projects
+cachonomics report
+
+# a specific project directory, file, or several
+cachonomics report ~/.claude/projects/your-repo path/to/other/transcript.jsonl
+
+# read JSONL from stdin
+cat transcript.jsonl | cachonomics report -
+
+# shareable formats
+cachonomics report --markdown > report.md
+cachonomics report --json | jq .totals
+
+# filter and tune
+cachonomics report --since 2026-12-01 --session 2e6d
+cachonomics report --ttl 3600 --min-break-tokens 2048
+cachonomics report --pricing examples/pricing.json
+```
+
+Exit codes: `0` success, `1` no data or an input error, `2` bad usage.
+
+## Supported sources
+
+| Source | Format | Notes |
+| --- | --- | --- |
+| Claude Code | JSONL under `~/.claude/projects` | Main and subagent (`isSidechain`) streams are analyzed separately; duplicate streamed entries are de-duplicated. |
+| CSV | One request per row | Column names are matched against common aliases - see `cachonomics/sources/csv_source.py`. Useful for exports from other tools. |
+
+Planned: Codex rollout files (`.jsonl.zst`), OpenCode once it persists usage locally. Adapters are small - see [CONTRIBUTING.md](CONTRIBUTING.md) if you want to add yours.
+
+## How breaks are detected
+
+The heuristics are deliberately simple and documented, because a transcript does not record *why* a cache missed:
+
+1. Requests in a stream are compared in order. A break requires that the previous request actually had cache activity (`cache_read + cache_write > 0`) - uncached conversations are not "breaks".
+2. Both prompts must be at least `--min-break-tokens` (default 1024), since providers do not cache tiny prompts.
+3. The current request's `cache_read` must be below 50% of the previous prompt size.
+4. Cause: a gap longer than the TTL (300s, or 3600s when 1-hour writes are present, or `--ttl`) is `expired`; a prompt that more than halved is `compacted`; anything else mid-activity is `invalidated`.
+
+Extra cost per break is estimated as `lost_tokens × (input_price − cache_read_price)`: the premium you paid over an ideal cache hit. Treat it as a directional estimate, not an invoice.
+
+## Pricing
+
+Prices are USD per million tokens. The built-in table is a snapshot and providers change prices, so check the current numbers and override them:
+
+```json
+{
+  "sonnet": {"input": 3, "output": 15, "cache_read": 0.3, "cache_write_5m": 3.75, "cache_write_1h": 6}
+}
+```
+
+Unknown models are reported as tokens only (`extra: ?`), never guessed.
+
+## In CI
+
+GitHub Action (adds the Markdown report to the job summary):
+
+```yaml
+- uses: your-org/cachonomics@v0.1.0
+  with:
+    path: transcripts/
+```
+
+pre-commit:
+
+```yaml
+- repo: https://github.com/your-org/cachonomics
+  rev: v0.1.0
+  hooks:
+    - id: cachonomics
+```
+
+Both need the repo published first - see [LAUNCH.md](LAUNCH.md).
+
+## Development
+
+```console
+python -m pip install -e .
+python -m unittest discover -s tests
+python -m mypy src tests
+```
+
+## Contributing
+
+Issues and PRs are welcome - see [CONTRIBUTING.md](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,230 @@
+"""Command line interface for cachonomics."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from collections.abc import Sequence
+from datetime import datetime
+from pathlib import Path
+
+from cachonomics import __version__
+from cachonomics.analyze import build_report
+from cachonomics.model import Session
+from cachonomics.pricing import Pricing
+from cachonomics.render import jsondoc, markdown, text
+from cachonomics.sources import claude, load_file
+
+DEFAULT_CLAUDE_DIR = Path.home() / ".claude" / "projects"
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Create the argument parser."""
+    parser = argparse.ArgumentParser(
+        prog="cachonomics",
+        description="Prompt-cache forensics for coding-agent sessions.",
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    sub = parser.add_subparsers(dest="command", metavar="command")
+    report = sub.add_parser(
+        "report",
+        help="analyze transcripts and print a cache report",
+        description="Analyze transcripts and print a cache report.",
+    )
+    report.add_argument(
+        "paths",
+        nargs="*",
+        type=Path,
+        metavar="PATH",
+        help=(
+            "transcript files or directories "
+            "(default: ~/.claude/projects; '-' reads JSONL from stdin)"
+        ),
+    )
+    output = report.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", dest="as_json", help="machine-readable JSON")
+    output.add_argument("--markdown", action="store_true", help="GitHub-flavored Markdown")
+    report.add_argument(
+        "--since",
+        type=_parse_since,
+        metavar="DATE",
+        help="only requests at or after this ISO date (e.g. 2026-01-31)",
+    )
+    report.add_argument(
+        "--session",
+        metavar="ID",
+        help="only sessions whose id contains this text",
+    )
+    report.add_argument(
+        "--pricing",
+        type=Path,
+        metavar="FILE",
+        help="JSON pricing overrides (see README)",
+    )
+    report.add_argument(
+        "--ttl",
+        type=_parse_ttl,
+        metavar="SECONDS",
+        help=(
+            "cache TTL used to classify breaks "
+            "(default: 300, or 3600 when 1h cache writes are present)"
+        ),
+    )
+    report.add_argument(
+        "--min-break-tokens",
+        type=int,
+        default=1024,
+        metavar="N",
+        help="ignore breaks on prompts smaller than N tokens (default: 1024)",
+    )
+    report.add_argument(
+        "--top",
+        type=int,
+        default=10,
+        metavar="N",
+        help="maximum breaks listed (default: 10)",
+    )
+    report.add_argument("--no-color", action="store_true", help="disable ANSI colors")
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the CLI and return the process exit code."""
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.command != "report":
+        parser.print_help()
+        return 2
+    paths: list[Path] = list(args.paths)
+    if not paths:
+        if DEFAULT_CLAUDE_DIR.exists():
+            paths = [DEFAULT_CLAUDE_DIR]
+        else:
+            print(
+                "cachonomics: no transcript path given and ~/.claude/projects does not exist.",
+                file=sys.stderr,
+            )
+            print(
+                "usage: cachonomics report PATH [PATH ...]   (or '-' for JSONL on stdin)",
+                file=sys.stderr,
+            )
+            return 1
+    try:
+        pricing = Pricing.from_file(args.pricing) if args.pricing else Pricing()
+    except (OSError, ValueError) as error:
+        print(f"cachonomics: {error}", file=sys.stderr)
+        return 1
+    sessions, skipped, errors = _collect(paths)
+    for message in errors:
+        print(f"cachonomics: {message}", file=sys.stderr)
+    if args.since is not None or args.session:
+        sessions = _filter_sessions(sessions, since=args.since, session_filter=args.session)
+    if not sessions:
+        print("cachonomics: no requests found in the given paths.", file=sys.stderr)
+        if skipped:
+            print(
+                f"cachonomics: skipped {skipped} file(s) that no source adapter recognized.",
+                file=sys.stderr,
+            )
+        return 1
+    report = build_report(
+        sessions,
+        pricing,
+        ttl_seconds=args.ttl,
+        min_prompt_tokens=args.min_break_tokens,
+    )
+    if args.as_json:
+        print(jsondoc.render(report))
+    elif args.markdown:
+        print(markdown.render(report, top=args.top))
+    else:
+        color = False if args.no_color else None
+        print(text.render(report, color=color, top=args.top))
+    if skipped:
+        print(
+            f"cachonomics: note: skipped {skipped} file(s) that no source adapter recognized.",
+            file=sys.stderr,
+        )
+    return 0
+
+
+def _collect(paths: Sequence[Path]) -> tuple[list[Session], int, list[str]]:
+    sessions: list[Session] = []
+    skipped = 0
+    errors: list[str] = []
+    for path in paths:
+        if str(path) == "-":
+            sessions.extend(claude.parse_lines(sys.stdin))
+            continue
+        if not path.exists():
+            errors.append(f"{path}: not found")
+            continue
+        files = [path] if path.is_file() else _discover(path)
+        for file in files:
+            try:
+                loaded = load_file(file)
+            except (OSError, ValueError) as error:
+                errors.append(f"{file}: {error}")
+                continue
+            if loaded is None:
+                skipped += 1
+                continue
+            _, parsed = loaded
+            sessions.extend(parsed)
+    return sessions, skipped, errors
+
+
+def _discover(directory: Path) -> list[Path]:
+    files: list[Path] = []
+    for pattern in ("*.jsonl", "*.csv"):
+        files.extend(sorted(p for p in directory.rglob(pattern) if p.is_file()))
+    return files
+
+
+def _filter_sessions(
+    sessions: Sequence[Session], *, since: datetime | None, session_filter: str | None
+) -> list[Session]:
+    since_epoch = since.timestamp() if since is not None else None
+    result: list[Session] = []
+    for session in sessions:
+        if session_filter and session_filter.lower() not in session.session_id.lower():
+            continue
+        kept = session.requests
+        if since_epoch is not None:
+            kept = [
+                request
+                for request in kept
+                if request.ts is not None and request.ts.timestamp() >= since_epoch
+            ]
+        if kept:
+            result.append(
+                Session(
+                    session_id=session.session_id,
+                    stream=session.stream,
+                    source=session.source,
+                    requests=kept,
+                )
+            )
+    return result
+
+
+def _parse_since(value: str) -> datetime:
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(
+            f"invalid date {value!r}; use ISO format like 2026-01-31"
+        ) from error
+
+
+def _parse_ttl(value: str) -> float:
+    raw = value.strip().lower().removesuffix("s")
+    try:
+        seconds = float(raw)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(
+            f"invalid TTL {value!r}; use seconds, e.g. 300"
+        ) from error
+    if seconds <= 0:
+        raise argparse.ArgumentTypeError("TTL must be positive")
+    return seconds

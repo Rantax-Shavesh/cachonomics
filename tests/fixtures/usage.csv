@@ -1,0 +1,4 @@
+timestamp,model,session_id,input_tokens,cache_read_input_tokens,cache_creation_input_tokens,output_tokens
+2026-01-01T10:00:00Z,claude-sonnet-4-5,csv1,1000,0,20000,500
+2026-01-01T10:00:30Z,claude-sonnet-4-5,csv1,100,21000,500,200
+2026-01-01T10:12:00Z,claude-sonnet-4-5,csv1,800,0,22000,300

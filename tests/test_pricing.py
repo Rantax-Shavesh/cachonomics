@@ -1,0 +1,61 @@
+"""Tests for pricing resolution and override files."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from cachonomics.model import Usage
+from cachonomics.pricing import DEFAULT_PRICES, Price, Pricing
+
+
+class PricingTest(unittest.TestCase):
+    def test_matches_model_fragment_case_insensitively(self) -> None:
+        pricing = Pricing()
+        self.assertEqual(pricing.price_for("claude-sonnet-4-5-20250929"), DEFAULT_PRICES["sonnet"])
+        self.assertEqual(pricing.price_for("Claude-OPUS-4-1"), DEFAULT_PRICES["opus"])
+        self.assertIsNone(pricing.price_for("mystery-model"))
+
+    def test_cost_uses_each_token_class(self) -> None:
+        pricing = Pricing({"m": Price(input=1, output=10, cache_read=0.1, cache_write_5m=1.25, cache_write_1h=2)})
+        usage = Usage(input_tokens=1_000_000, cache_read=1_000_000, cache_write_5m=1_000_000, cache_write_1h=1_000_000, output_tokens=1_000_000)
+        cost = pricing.cost("m", usage)
+        self.assertIsNotNone(cost)
+        assert cost is not None
+        self.assertAlmostEqual(cost, 1 + 0.1 + 1.25 + 2 + 10)
+
+    def test_cost_is_none_for_unknown_model(self) -> None:
+        self.assertIsNone(Pricing().cost("mystery", Usage(input_tokens=10)))
+
+    def test_override_file_merges_defaults(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prices.json"
+            path.write_text(json.dumps({"sonnet": {"input": 2.5}, "local": {"input": 0, "output": 0, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0}}))
+            pricing = Pricing.from_file(path)
+            sonnet = pricing.price_for("sonnet")
+            assert sonnet is not None
+            self.assertEqual(sonnet.input, 2.5)
+            self.assertEqual(sonnet.output, DEFAULT_PRICES["sonnet"].output)
+            local = pricing.price_for("local-model")
+            assert local is not None
+            self.assertEqual(local.input, 0)
+
+    def test_override_rejects_unknown_fields(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prices.json"
+            path.write_text(json.dumps({"sonnet": {"inptu": 3}}))
+            with self.assertRaises(ValueError):
+                Pricing.from_file(path)
+
+    def test_override_rejects_non_object(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prices.json"
+            path.write_text(json.dumps([1, 2]))
+            with self.assertRaises(ValueError):
+                Pricing.from_file(path)
+
+
+if __name__ == "__main__":
+    unittest.main()

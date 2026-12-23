@@ -1,0 +1,6 @@
+- id: cachonomics
+  name: cachonomics
+  description: Report prompt-cache breaks in agent transcripts.
+  entry: cachonomics report
+  language: python
+  files: \.(jsonl|csv)$
