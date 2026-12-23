@@ -10,7 +10,8 @@ Repo: `D:\OPENCODE\cachonomics` · GitHub: `Rantax-Shavesh/cachonomics` · Phase
 | Wave 2 | auditor (general, fresh context) | Deep read-only audit → `audits/wave1-2026-12-23.md` | 15 findings (4 high, 8 medium, 3 low) | done |
 | Wave 2 | auditor (fresh context) | Reviewing the PR #1 diff | PASS - 5 low findings | done |
 | Wave 3 | PR #1 builder follow-up | Addressed the 5 low findings on `auto/wave1-cli` (commit `db04683`) | 88 tests OK, mypy strict OK, ruff OK | done |
-| Wave 2 | auditor (fresh context) | Reviewing the PR #2 diff | pending | running |
+| Wave 2 | auditor (fresh context) | Reviewing the PR #2 diff | PASS - 5 low findings | done |
+| Wave 3 | PR #2 docs builder follow-up | Addressing the 5 low findings on `auto/wave1-docs` | pending | running |
 | Wave 3 | fixer A (general) - verification-loop | Sources robustness: cyclic chains, non-finite values, single-pass parse, BOM, stdin dispatch, over-claiming probe, zstd hint | pending | running |
 | Wave 3 | fixer B (general) - security-reviewer | Render hardening: markdown + terminal escape injection | pending | running |
 | Wave 3 | fixer C (general) - verification-loop | CLI/analyze/pricing: merge key, TTL carry, stdout encoding, pricing validation, `--fail-over-waste`, action quoting | pending | running |
