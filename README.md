@@ -35,6 +35,8 @@ tips
   - 1 break(s) happened mid-activity, where something changed the prompt prefix (new tool output, file edits, model switch). Most frequent tool before a break: Read (1).
 ```
 
+Read the write-up: **[Your prompt cache is leaking money](https://rantax-shavesh.github.io/cachonomics/)**.
+
 ## Why
 
 Agents re-send their whole conversation on every request. Providers make that affordable with **prompt caching**: a cached prefix is re-read at a fraction of the input price. But caches are fragile:
