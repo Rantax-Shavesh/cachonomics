@@ -37,6 +37,22 @@ tips
 
 Read the write-up: **[Your prompt cache is leaking money](https://rantax-shavesh.github.io/cachonomics/)**.
 
+## Install
+
+```console
+pipx install cachonomics      # recommended
+# or
+uvx cachonomics report
+# or, from a checkout
+python -m pip install -e .
+```
+
+Requires Python 3.10+. Then run it - it auto-detects `~/.claude/projects`:
+
+```console
+cachonomics report
+```
+
 ## Why
 
 Agents re-send their whole conversation on every request. Providers make that affordable with **prompt caching**: a cached prefix is re-read at a fraction of the input price. But caches are fragile:
@@ -55,28 +71,13 @@ A single break in a long session can cost more than everything else you did that
 - **The culprit, when there is one**: the last tool call before the break, so `Bash (115)` patterns jump out.
 - **Advice** derived from those patterns - including detecting transcripts where prompt caching is disabled entirely.
 
-## Install
-
-```console
-pipx install cachonomics      # recommended
-# or
-uvx cachonomics report
-# or, from a checkout
-python -m pip install -e .
-```
-
-Requires Python 3.10+.
-
 ## Usage
 
 ```console
-# auto-detects ~/.claude/projects
-cachonomics report
-
 # a specific project directory, file, or several
 cachonomics report ~/.claude/projects/your-repo path/to/other/transcript.jsonl
 
-# read JSONL from stdin
+# read Claude Code JSONL from stdin
 cat transcript.jsonl | cachonomics report -
 
 # shareable formats
@@ -88,7 +89,7 @@ cachonomics report --since 2026-12-01 --session 2e6d
 cachonomics report --ttl 3600 --min-break-tokens 2048
 cachonomics report --pricing examples/pricing.json
 
-# CI gate: exit 1 when the estimated cost passes a budget
+# CI gate: exit 1 when the estimated cost exceeds a budget
 cachonomics report --fail-over-budget 5
 ```
 
@@ -100,18 +101,18 @@ Exit codes: `0` success, `1` no data, an input error or a failed `--fail-over-bu
 | --- | --- | --- |
 | Claude Code | JSONL under `~/.claude/projects` | Main stream and each subagent are analyzed separately using the `parentUuid` tree - branches and rewinds never get paired with unrelated neighbours. Duplicate streamed entries are de-duplicated. |
 | Codex CLI | Rollout JSONL under `~/.codex/sessions` | Token counts come from `token_count` events; cached input is subtracted from input. `.zst` rollouts need `pip install cachonomics[zstd]`. |
-| CSV | One request per row | Column names are matched against common aliases - see `cachonomics/sources/csv_source.py`. OpenAI-style `prompt_tokens` rows are handled without double counting cached tokens. |
+| CSV | One request per row | Column names are matched against common aliases - see `src/cachonomics/sources/csv_source.py`. OpenAI-style `prompt_tokens` rows are handled without double counting cached tokens. |
 
-Planned: OpenCode once it persists usage locally. Adapters are small - see [CONTRIBUTING.md](CONTRIBUTING.md) if you want to add yours.
+Planned: an OpenCode adapter - its local store may expose usage in newer versions. Adapters are small - see [CONTRIBUTING.md](CONTRIBUTING.md) if you want to add yours.
 
 ## How breaks are detected
 
 The heuristics are deliberately simple and documented, because a transcript does not record *why* a cache missed:
 
-1. Requests in a stream are compared in order. A break requires that the previous request actually had cache activity (`cache_read + cache_write > 0`) - uncached conversations are not "breaks".
+1. Requests are compared with their real predecessor in the same stream - the `parentUuid` chain when the transcript has one, otherwise file order. A break requires that the previous request actually had cache activity (`cache_read + cache_write > 0`) - uncached conversations are not "breaks".
 2. Both prompts must be at least `--min-break-tokens` (default 1024), since providers do not cache tiny prompts.
 3. The current request's `cache_read` must be below 50% of the previous prompt size.
-4. Cause: a gap at or beyond the TTL (300s, 3600s when that request wrote a 1-hour cache, or `--ttl`) is `expired`; a prompt that more than halved is `compacted`; anything else mid-activity is `invalidated`.
+4. Cause: a gap at or beyond the TTL (300s, 3600s when the previous request wrote a 1-hour cache, or `--ttl`) is `expired`; a prompt that more than halved is `compacted`; anything else mid-activity is `invalidated`.
 
 Extra cost per break is estimated as `lost_tokens × (input_price − cache_read_price)`: the premium you paid over an ideal cache hit. Treat it as a directional estimate, not an invoice.
 
@@ -153,7 +154,8 @@ Bump the tag as you release new versions.
 ```console
 python -m pip install -e .
 python -m unittest discover -s tests
-python -m mypy src tests
+python -m mypy src tests     # needs: pip install mypy
+python -m ruff check src tests
 ```
 
 ## Contributing
