@@ -3,7 +3,9 @@
 Column names are matched case-insensitively against common aliases, e.g.
 ``timestamp``/``time``/``ts``, ``input_tokens``/``prompt_tokens``,
 ``cache_read_input_tokens``/``cached_tokens``/``prompt_cache_hit_tokens``. See
-:data:`ALIASES` for the full map.
+:data:`ALIASES` for the full map. Aliases are tried in tuple order, so when a
+header has several columns for the same field the first one wins - for cache
+reads, ``cache_read`` takes precedence over ``cached_input_tokens``.
 
 A file is only claimed when its header contains at least one token-specific
 column, so unrelated CSVs (metrics, spreadsheets) are never mistaken for

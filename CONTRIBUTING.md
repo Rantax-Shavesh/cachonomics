@@ -48,7 +48,5 @@ Python 3.10+ is supported; CI runs 3.10 through 3.13 on Linux and Windows.
 
 ## Good first issues
 
-- A `--quiet` mode that prints only the totals line.
-- More CSV aliases (`cache_read_tokens`, `prompt_cache_hit_tokens`, ...).
 - An OpenCode source adapter (its local store may expose usage in newer versions).
 - Terminal width awareness for very small terminals.
