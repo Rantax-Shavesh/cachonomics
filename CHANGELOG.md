@@ -35,6 +35,16 @@ All notable changes to this project are documented here. The format follows
 - `--top` and `--min-break-tokens` reject negative values; stdin is decoded as
   UTF-8 on Windows; text and Markdown output polish (per-request average only
   over priced requests, unpriced row in Markdown).
+- Claude transcripts are parsed in a single streaming pass instead of buffering
+  the whole file and JSON-parsing every line twice.
+- Malformed transcripts with cyclic `parentUuid` chains no longer hang, and
+  token counts that are non-finite, negative or absurdly large are sanitized in
+  every adapter.
+- BOM-prefixed JSONL files keep their first line, and the Claude probe no longer
+  claims generic JSONL that merely has a `message` object.
+- Stdin dispatches between Claude and Codex JSONL instead of assuming Claude,
+  and an explicitly passed `.jsonl.zst` file reports the `zstandard` install
+  hint when the extra is missing.
 
 ### Changed
 

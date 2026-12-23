@@ -14,7 +14,7 @@ from cachonomics.analyze import build_report
 from cachonomics.model import Session, sort_requests
 from cachonomics.pricing import Pricing
 from cachonomics.render import jsondoc, markdown, text
-from cachonomics.sources import claude, load_file
+from cachonomics.sources import codex, load_file, parse_stdin
 
 DEFAULT_CLAUDE_DIR = Path.home() / ".claude" / "projects"
 
@@ -39,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help=(
             "transcript files or directories "
-            "(default: ~/.claude/projects; '-' reads JSONL from stdin)"
+            "(default: ~/.claude/projects; '-' reads Claude or Codex JSONL from stdin)"
         ),
     )
     output = report.add_mutually_exclusive_group()
@@ -170,12 +170,21 @@ def _collect(paths: Sequence[Path]) -> tuple[list[Session], int, list[str]]:
     for path in paths:
         if str(path) == "-":
             _force_utf8(sys.stdin)
-            sessions.extend(claude.parse_lines(sys.stdin))
+            sessions.extend(parse_stdin(sys.stdin))
             continue
         if not path.exists():
             errors.append(f"{path}: not found")
             continue
-        files = [path] if path.is_file() else _discover(path)
+        if path.is_file():
+            if path.name.lower().endswith(".jsonl.zst") and not codex.zstd_available():
+                errors.append(
+                    f"{path}: zstd-compressed rollout: install the optional 'zstandard' "
+                    "package (pip install cachonomics[zstd]) or decompress it first"
+                )
+                continue
+            files = [path]
+        else:
+            files = _discover(path)
         for file in files:
             try:
                 loaded = load_file(file)

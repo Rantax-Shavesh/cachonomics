@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import unittest
 from datetime import timedelta
 from pathlib import Path
@@ -61,6 +62,55 @@ class CodexAdapterTest(unittest.TestCase):
                 '{"type":"session_meta","payload":{"session_id":"e"}}\n', encoding="utf-8"
             )
             self.assertEqual(codex.parse_file(path), [])
+
+    def test_bom_prefixed_rollout_parses(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bom.jsonl"
+            path.write_text(
+                "\ufeff"
+                '{"type":"session_meta","payload":{"session_id":"bom1"}}\n'
+                '{"type":"event_msg","payload":{"type":"token_count","info":'
+                '{"last_token_usage":{"input_tokens":10,"output_tokens":1}}}}\n',
+                encoding="utf-8",
+            )
+            sessions = codex.parse_file(path)
+        self.assertEqual(sessions[0].session_id, "bom1")
+        self.assertEqual(len(sessions[0].requests), 1)
+
+    def test_non_finite_and_absurd_token_values_are_sanitized(self) -> None:
+        rows = [
+            {
+                "input_tokens": float("inf"),
+                "cached_input_tokens": float("nan"),
+                "cache_write_input_tokens": 1e400,
+                "output_tokens": 3,
+            },
+            {"input_tokens": 10**15, "cached_input_tokens": -10, "output_tokens": -1},
+        ]
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rollout.jsonl"
+            path.write_text(
+                "".join(
+                    json.dumps(
+                        {
+                            "type": "event_msg",
+                            "payload": {"type": "token_count", "info": {"last_token_usage": row}},
+                        }
+                    )
+                    + "\n"
+                    for row in rows
+                ),
+                encoding="utf-8",
+            )
+            requests = codex.parse_file(path)[0].requests
+        first, second = requests[0].usage, requests[1].usage
+        self.assertEqual(first.input_tokens, 0)
+        self.assertEqual(first.cache_read, 0)
+        self.assertEqual(first.cache_write_5m, 0)
+        self.assertEqual(first.output_tokens, 3)
+        self.assertEqual(second.input_tokens, 10**12)
+        self.assertEqual(second.output_tokens, 0)
+
 
 
 if __name__ == "__main__":

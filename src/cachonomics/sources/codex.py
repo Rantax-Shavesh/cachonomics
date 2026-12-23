@@ -15,6 +15,7 @@ from the latest ``turn_context`` record.
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,13 @@ try:  # optional dependency for .jsonl.zst rollouts
     import zstandard as _zstandard  # type: ignore[import-not-found]
 except ImportError:  # pragma: no cover - environment dependent
     _zstandard = None
+
+_MAX_TOKEN_COUNT = 10**12
+
+
+def zstd_available() -> bool:
+    """True when the optional ``zstandard`` package is installed."""
+    return _zstandard is not None
 
 
 def matches(path: Path) -> bool:
@@ -61,9 +69,14 @@ def matches(path: Path) -> bool:
 def parse_file(path: Path) -> list[Session]:
     """Parse one rollout file into a single session stream."""
     session_id = path.stem.removesuffix(".jsonl")
+    return parse_lines(_iter_lines(path), session_id=session_id)
+
+
+def parse_lines(lines: Iterable[str], session_id: str = "<stdin>") -> list[Session]:
+    """Parse rollout JSONL lines into a single session stream."""
     model = "unknown"
     requests: list[Request] = []
-    for raw in _iter_lines(path):
+    for raw in lines:
         line = raw.strip()
         if not line:
             continue
@@ -112,7 +125,7 @@ def _iter_lines(path: Path) -> Iterator[str]:
             for chunk in reader:
                 yield chunk.decode("utf-8", "replace")
     else:
-        with path.open(encoding="utf-8", errors="replace") as handle:
+        with path.open(encoding="utf-8-sig", errors="replace") as handle:
             yield from handle
 
 
@@ -126,8 +139,12 @@ def _usage_from(info: object) -> Usage | None:
     def as_int(value: object) -> int:
         if isinstance(value, bool):
             return 0
-        if isinstance(value, (int, float)):
-            return int(value)
+        if isinstance(value, int):
+            return max(0, min(value, _MAX_TOKEN_COUNT))
+        if isinstance(value, float):
+            if not math.isfinite(value):
+                return 0
+            return max(0, min(int(value), _MAX_TOKEN_COUNT))
         return 0
 
     total_input = as_int(last.get("input_tokens"))
