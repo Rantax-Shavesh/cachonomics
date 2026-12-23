@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,8 @@ dynamic = ["version"]
 description = "Prompt-cache forensics for coding-agent sessions: find cache breaks, attribute their cost, and stop re-paying for context you already sent."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Cachonomics contributors" }]
 keywords = [
     "prompt-cache",
@@ -24,7 +25,6 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
@@ -39,10 +39,9 @@ dependencies = []
 [project.scripts]
 cachonomics = "cachonomics.cli:main"
 
-# Uncomment once the repository is public (see LAUNCH.md):
-# [project.urls]
-# Homepage = "https://github.com/<you>/cachonomics"
-# Issues = "https://github.com/<you>/cachonomics/issues"
+[project.urls]
+Homepage = "https://github.com/Rantax-Shavesh/cachonomics"
+Issues = "https://github.com/Rantax-Shavesh/cachonomics/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

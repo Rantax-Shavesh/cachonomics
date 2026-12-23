@@ -1,5 +1,9 @@
 # cachonomics
 
+[![CI](https://github.com/Rantax-Shavesh/cachonomics/actions/workflows/ci.yml/badge.svg)](https://github.com/Rantax-Shavesh/cachonomics/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org)
+
 **Prompt-cache forensics for coding-agent sessions.** Find the cache breaks that quietly re-bill your context, see what they cost, and fix the habits behind them.
 
 Zero dependencies. Runs offline on the transcripts already on your disk.
@@ -121,7 +125,7 @@ Unknown models are reported as tokens only (`extra: ?`), never guessed. Keys mat
 GitHub Action (adds the Markdown report to the job summary):
 
 ```yaml
-- uses: your-org/cachonomics@v0.1.0
+- uses: Rantax-Shavesh/cachonomics@v0.1.0
   with:
     path: transcripts/
 ```
@@ -129,13 +133,13 @@ GitHub Action (adds the Markdown report to the job summary):
 pre-commit:
 
 ```yaml
-- repo: https://github.com/your-org/cachonomics
+- repo: https://github.com/Rantax-Shavesh/cachonomics
   rev: v0.1.0
   hooks:
     - id: cachonomics
 ```
 
-Both need the repo published first - see [LAUNCH.md](LAUNCH.md).
+Bump the tag as you release new versions.
 
 ## Development
 
