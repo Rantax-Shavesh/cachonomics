@@ -12,7 +12,8 @@ Repo: `D:\OPENCODE\cachonomics` · GitHub: `Rantax-Shavesh/cachonomics` · Phase
 | Wave 3 | PR #1 builder follow-up | Addressed the 5 low findings on `auto/wave1-cli` (commit `db04683`) | 88 tests OK, mypy strict OK, ruff OK | done |
 | Wave 2 | auditor (fresh context) | Reviewing the PR #2 diff | PASS - 5 low findings | done |
 | Wave 3 | PR #2 docs builder follow-up | Addressed the 5 low findings on `auto/wave1-docs` (commit `057b470`) | links + YAML verified | done |
-| Wave 3 | fixer A (general) - verification-loop | Sources robustness: cyclic chains, non-finite values, single-pass parse, BOM, stdin dispatch, over-claiming probe, zstd hint | pending | running |
+| Wave 3 | fixer A (general) - verification-loop | Sources robustness: 7 findings → [PR #4](https://github.com/Rantax-Shavesh/cachonomics/pull/4) | 93 tests OK, mypy strict OK, ruff OK | done |
+| Wave 2 | auditor (fresh context) | Reviewing the PR #4 diff | pending | running |
 | Wave 3 | fixer B (general) - security-reviewer | Render hardening: markdown + terminal escape injection → [PR #3](https://github.com/Rantax-Shavesh/cachonomics/pull/3) | 85 tests OK, mypy strict OK, ruff OK | done |
 | Wave 2 | auditor (fresh context) | Reviewing the PR #3 diff | pending | running |
 | Wave 3 | fixer C (general) - verification-loop | CLI/analyze/pricing: merge key, TTL carry, stdout encoding, pricing validation, `--fail-over-waste`, action quoting | pending | running |
