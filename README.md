@@ -93,7 +93,7 @@ cachonomics report --pricing examples/pricing.json
 cachonomics report --fail-over-budget 5
 ```
 
-Exit codes: `0` success, `1` no data, an input error or a failed `--fail-over-budget` gate (a report still prints when some files parsed), `2` bad usage. `--since` assumes UTC when the value has no timezone, matching the timestamps in the report.
+Exit codes: `0` success, `1` no data, an input error or a failed `--fail-over-budget` gate (a report still prints when some files parsed), `2` bad usage. A timezone-less `--since` is interpreted as UTC.
 
 ## Supported sources
 
@@ -103,7 +103,7 @@ Exit codes: `0` success, `1` no data, an input error or a failed `--fail-over-bu
 | Codex CLI | Rollout JSONL under `~/.codex/sessions` | Token counts come from `token_count` events; cached input is subtracted from input. `.zst` rollouts need `pip install cachonomics[zstd]`. |
 | CSV | One request per row | Column names are matched against common aliases - see `src/cachonomics/sources/csv_source.py`. OpenAI-style `prompt_tokens` rows are handled without double counting cached tokens. |
 
-Planned: an OpenCode adapter - its local store may expose usage in newer versions. Adapters are small - see [CONTRIBUTING.md](CONTRIBUTING.md) if you want to add yours.
+Planned: an OpenCode adapter - its local store schema is internal and varies between versions. Adapters are small - see [CONTRIBUTING.md](CONTRIBUTING.md) if you want to add yours.
 
 ## How breaks are detected
 
@@ -112,7 +112,7 @@ The heuristics are deliberately simple and documented, because a transcript does
 1. Requests are compared with their real predecessor in the same stream - the `parentUuid` chain when the transcript has one, otherwise file order. A break requires that the previous request actually had cache activity (`cache_read + cache_write > 0`) - uncached conversations are not "breaks".
 2. Both prompts must be at least `--min-break-tokens` (default 1024), since providers do not cache tiny prompts.
 3. The current request's `cache_read` must be below 50% of the previous prompt size.
-4. Cause: a gap at or beyond the TTL (300s, 3600s when the previous request wrote a 1-hour cache, or `--ttl`) is `expired`; a prompt that more than halved is `compacted`; anything else mid-activity is `invalidated`.
+4. Cause: a gap at or beyond the TTL (300s, 3600s when the previous request wrote a 1-hour cache, or `--ttl`) is `expired`; a prompt that more than halved is `compacted`; anything else mid-activity is `invalidated`. With no timestamps at all, the cause is `unknown`.
 
 Extra cost per break is estimated as `lost_tokens × (input_price − cache_read_price)`: the premium you paid over an ideal cache hit. Treat it as a directional estimate, not an invoice.
 
@@ -133,9 +133,14 @@ Unknown models are reported as tokens only (`extra: ?`), never guessed. Keys mat
 GitHub Action (adds the Markdown report to the job summary):
 
 ```yaml
-- uses: Rantax-Shavesh/cachonomics@v0.1.0
-  with:
-    path: transcripts/
+jobs:
+  cachonomics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Rantax-Shavesh/cachonomics@v0.1.0
+        with:
+          path: transcripts/
 ```
 
 pre-commit:
@@ -153,8 +158,9 @@ Bump the tag as you release new versions.
 
 ```console
 python -m pip install -e .
+python -m pip install mypy ruff
 python -m unittest discover -s tests
-python -m mypy src tests     # needs: pip install mypy
+python -m mypy src tests
 python -m ruff check src tests
 ```
 
