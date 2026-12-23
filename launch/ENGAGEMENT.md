@@ -8,3 +8,9 @@ Public snapshots appended by the scheduled launch tracker. No logins, no posting
 - reddit: JSON blocked (403) - scores only readable in the browser
 - pypi: pypistats 404 (not indexed yet)
 - posts live: r/ClaudeAI, r/LLMDevs, X (@Rantaxboy), LinkedIn
+
+## 2026-12-24T00:20Z - manual note
+- r/ClaudeAI post removed by moderators: sub now enforces minimum karma for Showcase posts (new account).
+- r/LLMDevs post removed by Reddit's site-wide spam filters.
+- Modmail appeal to r/LLMDevs did not go through (form reset; new-account restrictions). Do not re-post today.
+- Recommended: grow account karma with genuine comments first, retry in a few days.
