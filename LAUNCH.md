@@ -8,6 +8,14 @@ this plan maximizes the odds and keeps you honest.
 **Ground rule:** never buy, trade or bot stars, installs or followers. It
 violates GitHub's terms, vendors check for it, and it would disqualify you.
 
+## Status log
+
+- 2026-12-23: repository public, `v0.1.0` released, package on PyPI.
+- 2026-12-23: posted to r/ClaudeAI and r/LLMDevs (see `launch/reddit.md`).
+- 2026-12-23: Show HN blocked - HN is temporarily restricting Show HNs for
+  new accounts. Revisit after the account has some activity.
+- Pending: X / LinkedIn posts (need a login), blog cross-posts, awesome lists.
+
 ## Week 0 - publish
 
 Done: the repository is live at https://github.com/Rantax-Shavesh/cachonomics
