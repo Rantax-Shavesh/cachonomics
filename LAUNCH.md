@@ -12,9 +12,13 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
 
 - 2026-12-23: repository public, `v0.1.0` released, package on PyPI.
 - 2026-12-23: posted to r/ClaudeAI and r/LLMDevs (see `launch/reddit.md`).
+- 2026-12-23: posted on X (@Rantaxboy) and LinkedIn.
 - 2026-12-23: Show HN blocked - HN is temporarily restricting Show HNs for
   new accounts. Revisit after the account has some activity.
-- Pending: X / LinkedIn posts (need a login), blog cross-posts, awesome lists.
+- awesome-claude-code: eligible only after 14 days on the default branch or
+  100 stars, and the recommendation form must be submitted by a human via
+  the web UI.
+- Pending: blog cross-posts (dev.to etc.), more awesome lists.
 
 ## Week 0 - publish
 
