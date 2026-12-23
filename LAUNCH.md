@@ -11,20 +11,9 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
 ## Week 0 - publish
 
 Done: the repository is live at https://github.com/Rantax-Shavesh/cachonomics
-with topics, Discussions enabled and a `v0.1.0` GitHub Release. What remains
-is PyPI, so that `pipx install cachonomics` works:
-
-1. Create an API token at https://pypi.org/manage/account/token/ (scope it to
-   the `cachonomics` project once it exists).
-2. From the repo root:
-
-   ```console
-   uv build
-   $env:UV_PUBLISH_TOKEN = "pypi-..."
-   uv publish
-   ```
-
-3. Add a PyPI badge to the README.
+with topics, Discussions enabled, a `v0.1.0` GitHub Release and the package on
+PyPI (https://pypi.org/project/cachonomics/) - both `pipx install cachonomics`
+and `uvx cachonomics` work.
 
 Repo housekeeping that pays off later: answer issues fast, keep the changelog
 current, and cut a release for every user-visible change.
