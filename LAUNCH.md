@@ -20,6 +20,13 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   the web UI.
 - Pending: blog cross-posts (dev.to etc.), more awesome lists.
 
+## Overnight automation (set up 2026-12-23)
+
+- `cachonomics: engagement tracker` - every 3h, appends public stats to `launch/ENGAGEMENT.md` and pushes.
+- `cachonomics: nightly maintenance` - 03:00 IST, fixes issues or ships one good-first-issue on a branch, opens a PR (never pushes to main).
+- `cachonomics: morning digest` - 07:30 IST, writes `launch/MORNING_DIGEST.md`.
+- All three expire in 7-14 days unless renewed (`automation.list` in OpenCode).
+
 ## Week 0 - publish
 
 Done: the repository is live at https://github.com/Rantax-Shavesh/cachonomics
