@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 from collections.abc import Callable
 
@@ -20,6 +21,32 @@ BLOCKS = "\u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588"
 ASCII_BLOCKS = "_.-=+*#"
 
 Colorizer = Callable[[str], str]
+
+# Terminal escape sequences: OSC (hyperlinks, titles), DCS and friends, CSI
+# (colors, cursor movement) and two-character ESC sequences. These are
+# stripped whole, including their payload, so none of it reaches the screen.
+_ESCAPE_SEQUENCE = re.compile(
+    r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?"  # OSC ... BEL or ST (or unterminated)
+    r"|\x1b[P^_X][^\x1b]*(?:\x1b\\)?"  # DCS, PM, APC, SOS ... ST
+    r"|\x1b\[[0-?]*[ -/]*[@-~]"  # CSI
+    r"|\x1b[@-Z\\-_]"  # other two-character escapes
+)
+# C0/C1 controls and DEL, keeping tab (line breaks are collapsed first).
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+
+
+def sanitize(value: str) -> str:
+    """Strip terminal escape sequences and control characters from untrusted text.
+
+    Transcript-derived strings (session ids, tool names, causes, tips) are
+    attacker-controlled: an OSC 8 hyperlink or a raw escape could rewrite the
+    report or drive the terminal. Escape sequences are removed whole, line
+    breaks collapse to a space, and the remaining C0/C1 controls are dropped -
+    tab is kept because it is harmless and can be intentional.
+    """
+    text = _ESCAPE_SEQUENCE.sub("", value)
+    text = text.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+    return _CONTROL.sub("", text)
 
 
 def format_tokens(count: int) -> str:
@@ -157,12 +184,12 @@ def render(report: Report, *, color: bool | None = None, top: int = 10) -> str:
             break_rows.append(
                 [
                     brk.ts.strftime("%Y-%m-%d %H:%M") if brk.ts else "?",
-                    _short(brk.session, 14),
+                    _short(sanitize(brk.session), 14),
                     format_duration(brk.gap_seconds),
                     format_tokens(brk.lost_tokens),
                     format_usd(brk.extra_cost),
-                    brk.cause,
-                    brk.tool_before or "-",
+                    sanitize(brk.cause),
+                    sanitize(brk.tool_before or "-"),
                 ]
             )
         break_colors: list[Colorizer | None] = [
@@ -180,14 +207,14 @@ def render(report: Report, *, color: bool | None = None, top: int = 10) -> str:
 
     lines.append(style.bold("tips"))
     for tip in recommendations(report):
-        lines.append("  - " + tip)
+        lines.append("  - " + sanitize(tip))
     return "\n".join(lines)
 
 
 def _session_row(session: SessionReport, unicode_ok: bool) -> list[str]:
     series = session.hit_series()[-40:]
     return [
-        _short(session.session.display_id, 26),
+        _short(sanitize(session.session.display_id), 26),
         str(session.requests),
         f"{session.hit_ratio:.0%}",
         format_usd(session.cost),

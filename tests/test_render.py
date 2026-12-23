@@ -7,7 +7,8 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from cachonomics.analyze import build_report
+from cachonomics.analyze import CacheBreak, Report, SessionReport, build_report
+from cachonomics.model import Request, Session, Usage
 from cachonomics.pricing import Price, Pricing
 from cachonomics.render import jsondoc, markdown, text
 from cachonomics.sources import claude
@@ -83,6 +84,101 @@ class RendererTest(unittest.TestCase):
     def test_text_with_color(self) -> None:
         output = text.render(self.report, color=True)
         self.assertIn("\x1b[1m", output)
+
+
+def _report_with(session_id: str, break_session: str, tool_before: str) -> Report:
+    """A hand-built report carrying exactly the untrusted strings under test."""
+    session = Session(
+        session_id=session_id,
+        stream="main",
+        source="claude",
+        requests=[
+            Request(
+                session_id=session_id,
+                stream="main",
+                source="claude",
+                model="sonnet",
+                ts=None,
+                usage=Usage(input_tokens=100),
+            )
+        ],
+    )
+    brk = CacheBreak(
+        session=break_session,
+        ts=None,
+        gap_seconds=None,
+        cause="invalidated",
+        lost_tokens=10,
+        extra_cost=0.5,
+        tool_before=tool_before,
+        prev_cache_read=100,
+        cache_read=0,
+        prompt_tokens=100,
+    )
+    return Report(
+        sessions=[
+            SessionReport(
+                session=session,
+                breaks=[brk],
+                cost=0.5,
+                wasted_cost=0.5,
+                prompt_tokens=100,
+                cache_read=0,
+                cache_write=0,
+            )
+        ]
+    )
+
+
+class MarkdownInjectionTest(unittest.TestCase):
+    """Finding #7: transcript values must not inject Markdown or HTML."""
+
+    def test_table_cells_are_escaped(self) -> None:
+        report = _report_with(
+            "sess\n## Injected heading",
+            "sess | <b>",
+            "Read | <img src=x onerror=alert(1)>",
+        )
+        output = markdown.render(report)
+        self.assertIn(r"Read \| \<img src=x onerror=alert(1)\>", output)
+        self.assertIn(r"sess \| \<b\>", output)
+        # The newline is collapsed, so the crafted value cannot start a heading.
+        self.assertNotIn("\n## Injected heading", output)
+        self.assertIn("sess ## Injected heading", output)
+        # Every raw '<' is backslash-escaped, so no HTML can render.
+        for index, char in enumerate(output):
+            if char == "<":
+                self.assertGreater(index, 0)
+                self.assertEqual(output[index - 1], "\\")
+
+    def test_escape_helper(self) -> None:
+        self.assertEqual(markdown.escape("a|b`c\\d"), "a\\|b\\`c\\\\d")
+        self.assertEqual(markdown.escape("<img>\r\n## h"), "\\<img\\> ## h")
+        self.assertEqual(markdown.escape("plain"), "plain")
+
+
+class TerminalInjectionTest(unittest.TestCase):
+    """Finding #8: escape sequences must not reach the terminal."""
+
+    def test_render_strips_escape_sequences(self) -> None:
+        report = _report_with(
+            "\x1b]8;;https://evil.example\x07sess\x1b]8;;\x07",
+            "\x1b[31msess\x07",
+            "\x1b]8;;https://evil.example\x07click\x1b]8;;\x07\x1b[31mRead\x07",
+        )
+        output = text.render(report, color=False)
+        self.assertNotIn("\x1b", output)
+        self.assertNotIn("\x07", output)
+        self.assertIn("click", output)
+        self.assertIn("Read", output)
+
+    def test_sanitize_helper(self) -> None:
+        self.assertEqual(text.sanitize("\x1b]8;;https://x\x07link\x1b]8;;\x07"), "link")
+        self.assertEqual(text.sanitize("\x1b[31mred\x1b[0m"), "red")
+        self.assertEqual(text.sanitize("a\x07b"), "ab")
+        self.assertEqual(text.sanitize("a\tb"), "a\tb")
+        self.assertEqual(text.sanitize("a\r\nb"), "a b")
+        self.assertEqual(text.sanitize("\x1b]8;;https://x"), "")
 
 
 if __name__ == "__main__":
