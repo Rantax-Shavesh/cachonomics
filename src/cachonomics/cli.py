@@ -244,7 +244,7 @@ def _filter_sessions(
 
 def _parse_since(value: str) -> datetime:
     try:
-        parsed = datetime.fromisoformat(value)
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as error:
         raise argparse.ArgumentTypeError(
             f"invalid date {value!r}; use ISO format like 2026-01-31"

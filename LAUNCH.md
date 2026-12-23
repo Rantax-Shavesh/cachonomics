@@ -10,35 +10,24 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
 
 ## Week 0 - publish
 
-1. Create a public GitHub repo named `cachonomics` under your account.
-2. Push this checkout:
+Done: the repository is live at https://github.com/Rantax-Shavesh/cachonomics
+with topics, Discussions enabled and a `v0.1.0` GitHub Release. What remains
+is PyPI, so that `pipx install cachonomics` works:
+
+1. Create an API token at https://pypi.org/manage/account/token/ (scope it to
+   the `cachonomics` project once it exists).
+2. From the repo root:
 
    ```console
-   git init -b main
-   git add -A
-   git commit -m "feat: initial cachonomics release"
-   git remote add origin https://github.com/<you>/cachonomics
-   git push -u origin main
+   uv build
+   $env:UV_PUBLISH_TOKEN = "pypi-..."
+   uv publish
    ```
 
-3. Repo settings:
-   - Description: *Prompt-cache forensics for coding-agent sessions: find
-     cache breaks, attribute their cost, stop re-paying for context.*
-   - Topics: `ai-agents`, `claude-code`, `prompt-caching`, `llm`,
-     `observability`, `tokens`, `cost`, `cli`, `python`.
-   - Enable **Issues** and **Discussions**; create labels `good first issue`,
-     `enhancement`, `bug`.
-4. Replace `your-org` in `README.md` and `action.yml` with your GitHub handle.
-5. Tag the release and publish to PyPI so `pipx install cachonomics` works:
+3. Add a PyPI badge to the README.
 
-   ```console
-   python -m pip install build twine
-   python -m build
-   python -m twine upload dist/*
-   git tag v0.1.0 && git push --tags
-   ```
-
-   Then create a GitHub Release from the tag with the changelog as notes.
+Repo housekeeping that pays off later: answer issues fast, keep the changelog
+current, and cut a release for every user-visible change.
 
 ## Week 1 - first users
 
