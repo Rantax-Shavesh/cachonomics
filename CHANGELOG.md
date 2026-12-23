@@ -13,9 +13,26 @@ All notable changes to this project are documented here. The format follows
   for the model name.
 - `--fail-over-budget USD` CI gate: exits 1 when the estimated cost exceeds the
   budget.
+- `--fail-over-waste USD` CI gate: exits 1 when the estimated cost wasted on
+  cache breaks exceeds the limit.
 
 ### Fixed
 
+- Pricing override files are validated: `null`, booleans, `NaN`/`Infinity` and
+  non-numeric strings raise a `ValueError` naming the file and field instead of
+  crashing with `TypeError` or poisoning the cost math.
+- Absurd token counts are clamped to `0..10**12` before cost math, so a
+  corrupted or hostile transcript can no longer overflow `pricing.cost`.
+- Duplicate-session merging keys on the source adapter as well, and requests
+  without a message id are matched by a timestamp+usage fingerprint - copied
+  Codex rollouts or CSV exports no longer double count.
+- stdout/stderr are reconfigured with `errors="replace"` at CLI startup, so
+  non-ASCII report text cannot crash on a legacy Windows code page.
+- A 1-hour cache write now carries forward along the chain: a request that
+  merely reads the 1h cache no longer resets later gaps to the 5-minute TTL and
+  misclassifies them as expired.
+- GitHub Action: the path input is quoted, and the step tolerates exit code 1
+  (no data, input error or gate) while still failing on exit code 2.
 - Chain-aware analysis: subagent chains, rewinds and branches are split by their
   `parentUuid` tree instead of being merged into one stream, which fabricated
   cache breaks between unrelated requests.
@@ -40,6 +57,9 @@ All notable changes to this project are documented here. The format follows
 
 - The version is single-sourced from `cachonomics.__version__`.
 - CI runs ruff in addition to the unit tests and mypy.
+- `--since` semantics are documented (drops untimestamped requests, filters
+  before break detection); the README covers both CI gates and notes that the
+  pre-commit hook reports without gating by default.
 
 ## [0.1.0] - 2026-12-23
 

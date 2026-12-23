@@ -201,6 +201,7 @@ def analyze_session(
     by_id = {request.request_id: request for request in session.requests if request.request_id}
     chained = any(request.prev_id for request in session.requests)
     previous: Request | None = None
+    last_write_1h = False
     for request in session.requests:
         usage = request.usage
         report.prompt_tokens += usage.prompt_tokens
@@ -219,11 +220,7 @@ def analyze_session(
         if predecessor is not None:
             ttl = ttl_seconds
             if ttl is None:
-                ttl = (
-                    ONE_HOUR_TTL_SECONDS
-                    if predecessor.usage.cache_write_1h
-                    else DEFAULT_TTL_SECONDS
-                )
+                ttl = ONE_HOUR_TTL_SECONDS if last_write_1h else DEFAULT_TTL_SECONDS
             brk = _detect_break(
                 predecessor,
                 request,
@@ -236,6 +233,10 @@ def analyze_session(
                 report.breaks.append(brk)
                 if brk.extra_cost is not None:
                     report.wasted_cost += brk.extra_cost
+        if usage.cache_write_1h:
+            # A 1-hour cache write stays valid for the requests after it, even
+            # when they only read from it; carry that TTL forward along the chain.
+            last_write_1h = True
         previous = request
     return report
 
