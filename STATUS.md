@@ -16,7 +16,8 @@ Repo: `D:\OPENCODE\cachonomics` · GitHub: `Rantax-Shavesh/cachonomics` · Phase
 | Wave 2 | auditor (fresh context) | Reviewing the PR #4 diff | pending | running |
 | Wave 3 | fixer B (general) - security-reviewer | Render hardening: markdown + terminal escape injection → [PR #3](https://github.com/Rantax-Shavesh/cachonomics/pull/3) | 85 tests OK, mypy strict OK, ruff OK | done |
 | Wave 2 | auditor (fresh context) | Reviewing the PR #3 diff | pending | running |
-| Wave 3 | fixer C (general) - verification-loop | CLI/analyze/pricing: merge key, TTL carry, stdout encoding, pricing validation, `--fail-over-waste`, action quoting | pending | running |
+| Wave 3 | fixer C (general) - verification-loop | CLI/core: 7 findings → [PR #5](https://github.com/Rantax-Shavesh/cachonomics/pull/5) | 90 tests OK, mypy strict OK, ruff OK; suite fails 8+4 without fixes | done |
+| Wave 2 | auditor (fresh context) | Reviewing the PR #5 diff | pending | running |
 
 ## Summary
 
