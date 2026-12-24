@@ -14,3 +14,11 @@ Public snapshots appended by the scheduled launch tracker. No logins, no posting
 - r/LLMDevs post removed by Reddit's site-wide spam filters.
 - Modmail appeal to r/LLMDevs did not go through (form reset; new-account restrictions). Do not re-post today.
 - Recommended: grow account karma with genuine comments first, retry in a few days.
+
+## 2026-12-24T04:34Z - snapshot
+- github: stars=1 forks=0 watchers=0 comments=0 (star: VihaanR)
+- pypi: 106 downloads last day/week/month (pypistats)
+- x: 1 follower, 0 replies, post 3 views
+- linkedin: 0 notifications, post 54 impressions
+- reddit: both launch posts removed (see manual note above), no replies
+- ci: main green, PR #1-#5 green on latest pushes
