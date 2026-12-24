@@ -16,12 +16,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- Rendered output is sanitized against crafted transcripts: the Markdown report
-  escapes `\`, `|`, backticks and angle brackets (and collapses line breaks) in
-  every transcript-derived table cell and tip, so session ids or tool names can
-  no longer inject HTML or extra columns into the GitHub job summary; the
-  terminal report strips ANSI/OSC/DCS escape sequences and C0/C1 control
-  characters (tab excepted), so a transcript cannot drive the terminal.
+- Rendered output is sanitized against crafted transcripts. Both renderers
+  share a sanitizer that strips ANSI/OSC/DCS/PM/APC/SOS escape sequences, C0/C1
+  control characters (tab excepted), Unicode line separators (U+2028/U+2029/NEL)
+  and invisible format characters (bidi overrides, zero-width characters). The
+  Markdown report additionally escapes `\`, `|`, backticks, angle brackets and
+  square brackets in every transcript-derived table cell and tip, and no longer
+  wraps session ids in backtick code spans, so values cannot inject HTML, links,
+  extra columns or headings into the GitHub job summary; the terminal report
+  cannot be driven by escape sequences.
 - Chain-aware analysis: subagent chains, rewinds and branches are split by their
   `parentUuid` tree instead of being merged into one stream, which fabricated
   cache breaks between unrelated requests.

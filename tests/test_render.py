@@ -86,7 +86,12 @@ class RendererTest(unittest.TestCase):
         self.assertIn("\x1b[1m", output)
 
 
-def _report_with(session_id: str, break_session: str, tool_before: str) -> Report:
+def _report_with(
+    session_id: str,
+    break_session: str,
+    tool_before: str,
+    cause: str = "invalidated",
+) -> Report:
     """A hand-built report carrying exactly the untrusted strings under test."""
     session = Session(
         session_id=session_id,
@@ -107,7 +112,7 @@ def _report_with(session_id: str, break_session: str, tool_before: str) -> Repor
         session=break_session,
         ts=None,
         gap_seconds=None,
-        cause="invalidated",
+        cause=cause,
         lost_tokens=10,
         extra_cost=0.5,
         tool_before=tool_before,
@@ -154,7 +159,51 @@ class MarkdownInjectionTest(unittest.TestCase):
     def test_escape_helper(self) -> None:
         self.assertEqual(markdown.escape("a|b`c\\d"), "a\\|b\\`c\\\\d")
         self.assertEqual(markdown.escape("<img>\r\n## h"), "\\<img\\> ## h")
+        self.assertEqual(
+            markdown.escape("[pwn](https://evil.example) ![t](https://e/x.png)"),
+            "\\[pwn\\](https://evil.example) !\\[t\\](https://e/x.png)",
+        )
         self.assertEqual(markdown.escape("plain"), "plain")
+
+    def test_backticks_and_links_cannot_inject(self) -> None:
+        # A backtick inside a code span used to close it and leave a live link.
+        report = _report_with(
+            "x`[pwn](https://evil.example)",
+            "sess`[pwn](https://evil.example)",
+            "[click](https://evil.example)",
+        )
+        output = markdown.render(report)
+        self.assertIn(r"x\`\[pwn\](https://evil.example)", output)
+        self.assertNotIn("`[pwn]", output)
+        self.assertNotIn("[pwn](", output)
+        self.assertNotIn("[click](", output)
+        # No table cell wraps an untrusted value in a single-backtick code span.
+        self.assertNotIn("| `", output)
+        # Every remaining backtick is backslash-escaped (inert as a fence).
+        for index, char in enumerate(output):
+            if char == "`":
+                self.assertGreater(index, 0)
+                self.assertEqual(output[index - 1], "\\")
+
+    def test_markdown_strips_terminal_and_invisible_characters(self) -> None:
+        report = _report_with(
+            "\x1b]52;c;cHdu\x07\x1b[2Jsess\u2028## injected\u202e",
+            "sess\x1b[31m\u200b",
+            "Read\x1b[2J",
+            cause="a|b\x1b[31m\u202e",
+        )
+        output = markdown.render(report)
+        for forbidden in ("\x1b", "\x07", "\u2028", "\u202e", "\u200b"):
+            self.assertNotIn(forbidden, output)
+        self.assertNotIn("\n## injected", output)
+        self.assertIn("sess ## injected", output)
+        self.assertIn(r"a\|b", output)
+
+    def test_cause_column_is_escaped(self) -> None:
+        report = _report_with("sess", "sess", "Read", cause="a|b<tag>[x]")
+        output = markdown.render(report)
+        self.assertIn(r"a\|b\<tag\>\[x\]", output)
+        self.assertNotIn("a|b<tag>", output)
 
 
 class TerminalInjectionTest(unittest.TestCase):
@@ -179,6 +228,33 @@ class TerminalInjectionTest(unittest.TestCase):
         self.assertEqual(text.sanitize("a\tb"), "a\tb")
         self.assertEqual(text.sanitize("a\r\nb"), "a b")
         self.assertEqual(text.sanitize("\x1b]8;;https://x"), "")
+
+    def test_sanitize_strips_dcs_pm_apc_sos_and_two_char_escapes(self) -> None:
+        self.assertEqual(text.sanitize("\x1bPqhidden\x1b\\visible"), "visible")
+        self.assertEqual(text.sanitize("\x1b^pm\x1b\\ok"), "ok")
+        self.assertEqual(text.sanitize("\x1b_apc\x1b\\ok"), "ok")
+        self.assertEqual(text.sanitize("\x1bXsos\x1b\\ok"), "ok")
+        self.assertEqual(text.sanitize("\x1bMok"), "ok")
+        self.assertEqual(text.sanitize("\x1b7ok"), "ok")
+        self.assertEqual(text.sanitize("\x1bPqunterminated"), "")
+
+    def test_sanitize_collapses_unicode_separators_and_strips_bidi(self) -> None:
+        self.assertEqual(text.sanitize("a\u2028b\u2029c\u0085d"), "a b c d")
+        self.assertEqual(text.sanitize("\u202eabc\u202c\u200b\u2066d\u2069"), "abcd")
+        self.assertEqual(text.sanitize("a\u200db"), "ab")
+
+    def test_render_strips_cause_and_invisible_characters(self) -> None:
+        report = _report_with(
+            "sess\u2028\x1b[2J",
+            "\x1b[31msess\u202e",
+            "\x1bPqhidden\x1b\\Read",
+            cause="invalidated\x1b[31m\u200b\u2028x",
+        )
+        output = text.render(report, color=False)
+        for forbidden in ("\x1b", "\u2028", "\u202e", "\u200b"):
+            self.assertNotIn(forbidden, output)
+        self.assertNotIn("hidden", output)
+        self.assertIn("invalidated x", output)
 
 
 if __name__ == "__main__":
