@@ -16,7 +16,8 @@ Repo: `D:\OPENCODE\cachonomics` · GitHub: `Rantax-Shavesh/cachonomics` · Phase
 | Wave 2 | auditor (fresh context) | Reviewing the PR #4 diff | pending | running |
 | Wave 3 | fixer B (general) - security-reviewer | Render hardening: markdown + terminal escape injection → [PR #3](https://github.com/Rantax-Shavesh/cachonomics/pull/3) | 85 tests OK, mypy strict OK, ruff OK | done |
 | Wave 2 | auditor (fresh context) | Reviewing the PR #3 diff | FAIL - 3 bypasses (1 high, 2 med) + 3 low | done |
-| Wave 3 | fixer B follow-up | Hardening PR #3 against the audit findings | pending | running |
+| Wave 3 | fixer B follow-up (main, subagent model outage) | Hardened PR #3: shared `render/sanitize.py`, removed session-id code spans, escaped `[`/`]`, strip bidi/format + U+2028/29/NEL, broadened two-char ESC (commit `85c2dea`) | 91 tests OK, mypy strict OK, ruff OK, GFM spot-check | done |
+| Wave 2 | auditor (fresh context) | Re-auditing hardened PR #3 | pending | running |
 | Wave 3 | fixer C (general) - verification-loop | CLI/core: 7 findings → [PR #5](https://github.com/Rantax-Shavesh/cachonomics/pull/5) | 90 tests OK, mypy strict OK, ruff OK; suite fails 8+4 without fixes | done |
 | Wave 2 | auditor (fresh context) | Reviewing the PR #5 diff | pending | running |
 
