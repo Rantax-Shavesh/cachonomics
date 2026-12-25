@@ -46,6 +46,11 @@ def build_parser() -> argparse.ArgumentParser:
     output.add_argument("--json", action="store_true", dest="as_json", help="machine-readable JSON")
     output.add_argument("--markdown", action="store_true", help="GitHub-flavored Markdown")
     report.add_argument(
+        "--quiet",
+        action="store_true",
+        help="text output: print only the totals summary",
+    )
+    report.add_argument(
         "--since",
         type=_parse_since,
         metavar="DATE",
@@ -146,7 +151,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(markdown.render(report, top=args.top))
     else:
         color = False if args.no_color else None
-        print(text.render(report, color=color, top=args.top))
+        print(text.render(report, color=color, top=args.top, quiet=args.quiet))
     if skipped:
         print(
             f"cachonomics: note: skipped {skipped} file(s) that no source adapter recognized.",

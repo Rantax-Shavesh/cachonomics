@@ -84,6 +84,21 @@ class RendererTest(unittest.TestCase):
         output = text.render(self.report, color=True)
         self.assertIn("\x1b[1m", output)
 
+    def test_text_quiet_only_totals(self) -> None:
+        output = text.render(self.report, color=False, quiet=True)
+        lines = [line.rstrip() for line in output.splitlines()]
+        self.assertEqual(
+            lines,
+            [
+                "tokens             cost",
+                "  prompt        115.8k     total     $0.072",
+                "  cache read     44.1k     breaks    $0.039 wasted",
+                "  cache write    67.5k     priced    5/6 reqs",
+                "  output          1.3k     avg/req   $0.014",
+                "  cache hit        38%",
+            ],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

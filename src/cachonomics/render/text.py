@@ -96,13 +96,23 @@ class Style:
         return self._wrap("36", text)
 
 
-def render(report: Report, *, color: bool | None = None, top: int = 10) -> str:
-    """Render the full terminal report."""
+def render(
+    report: Report, *, color: bool | None = None, top: int = 10, quiet: bool = False
+) -> str:
+    """Render the full terminal report.
+
+    With ``quiet``, only the totals summary (tokens and cost metrics) is
+    rendered.
+    """
     if color is None:
         color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
     style = Style(color)
     unicode_ok = _unicode_ok()
     dot = " \u00b7 " if unicode_ok else " | "
+
+    totals = _totals_block(report, style)
+    if quiet:
+        return "\n".join(totals)
 
     lines: list[str] = []
     lines.append(
@@ -112,31 +122,7 @@ def render(report: Report, *, color: bool | None = None, top: int = 10) -> str:
         )
     )
     lines.append("")
-
-    token_rows = [
-        ("prompt", format_tokens(report.prompt_tokens)),
-        ("cache read", format_tokens(report.cache_read)),
-        ("cache write", format_tokens(report.cache_write)),
-        ("output", format_tokens(report.output_tokens)),
-        ("cache hit", f"{report.hit_ratio:.0%}"),
-    ]
-    cost_rows = [
-        ("total", format_usd(report.cost)),
-        ("breaks", format_usd(report.wasted_cost) + " wasted"),
-    ]
-    if report.unknown_cost_requests:
-        known = report.requests - report.unknown_cost_requests
-        cost_rows.append(("priced", f"{known}/{report.requests} reqs"))
-    priced = report.requests - report.unknown_cost_requests
-    if priced:
-        cost_rows.append(("avg/req", format_usd(report.cost / priced)))
-    lines.append(style.bold("tokens") + " " * 13 + style.bold("cost"))
-    for index in range(max(len(token_rows), len(cost_rows))):
-        left = token_rows[index] if index < len(token_rows) else ("", "")
-        right = cost_rows[index] if index < len(cost_rows) else ("", "")
-        lines.append(
-            f"  {left[0]:<12}{left[1]:>8}     {right[0]:<10}{right[1]}"
-        )
+    lines.extend(totals)
     lines.append("")
 
     lines.append(style.bold("sessions"))
@@ -182,6 +168,33 @@ def render(report: Report, *, color: bool | None = None, top: int = 10) -> str:
     for tip in recommendations(report):
         lines.append("  - " + tip)
     return "\n".join(lines)
+
+
+def _totals_block(report: Report, style: Style) -> list[str]:
+    """The compact one-line-per-metric tokens and cost summary."""
+    token_rows = [
+        ("prompt", format_tokens(report.prompt_tokens)),
+        ("cache read", format_tokens(report.cache_read)),
+        ("cache write", format_tokens(report.cache_write)),
+        ("output", format_tokens(report.output_tokens)),
+        ("cache hit", f"{report.hit_ratio:.0%}"),
+    ]
+    cost_rows = [
+        ("total", format_usd(report.cost)),
+        ("breaks", format_usd(report.wasted_cost) + " wasted"),
+    ]
+    if report.unknown_cost_requests:
+        known = report.requests - report.unknown_cost_requests
+        cost_rows.append(("priced", f"{known}/{report.requests} reqs"))
+    priced = report.requests - report.unknown_cost_requests
+    if priced:
+        cost_rows.append(("avg/req", format_usd(report.cost / priced)))
+    lines = [style.bold("tokens") + " " * 13 + style.bold("cost")]
+    for index in range(max(len(token_rows), len(cost_rows))):
+        left = token_rows[index] if index < len(token_rows) else ("", "")
+        right = cost_rows[index] if index < len(cost_rows) else ("", "")
+        lines.append(f"  {left[0]:<12}{left[1]:>8}     {right[0]:<10}{right[1]}")
+    return lines
 
 
 def _session_row(session: SessionReport, unicode_ok: bool) -> list[str]:

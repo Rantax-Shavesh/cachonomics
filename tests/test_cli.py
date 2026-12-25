@@ -39,6 +39,25 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("sessions", out)
 
+    def test_quiet_text_report(self) -> None:
+        code, out, _ = _run(["report", str(FIXTURE), "--no-color", "--quiet"])
+        self.assertEqual(code, 0)
+        self.assertIn("cache hit", out)
+        self.assertNotIn("sessions", out)
+        self.assertNotIn("tips", out)
+
+    def test_quiet_leaves_json_and_markdown_unchanged(self) -> None:
+        _, plain_json, _ = _run(["report", str(FIXTURE), "--json"])
+        _, quiet_json, _ = _run(["report", str(FIXTURE), "--json", "--quiet"])
+        plain_doc = json.loads(plain_json)
+        quiet_doc = json.loads(quiet_json)
+        plain_doc.pop("generated_at")
+        quiet_doc.pop("generated_at")
+        self.assertEqual(plain_doc, quiet_doc)
+        _, plain_md, _ = _run(["report", str(FIXTURE), "--markdown"])
+        _, quiet_md, _ = _run(["report", str(FIXTURE), "--markdown", "--quiet"])
+        self.assertEqual(plain_md, quiet_md)
+
     def test_session_filter(self) -> None:
         code, out, _ = _run(["report", str(FIXTURE), "--session", "s1", "--json"])
         self.assertEqual(code, 0)
