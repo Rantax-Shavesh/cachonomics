@@ -19,10 +19,16 @@ must either match an existing entry or define all five fields.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, fields
 from pathlib import Path
 
 from cachonomics.model import Usage
+
+#: Token counters above this are clamped before cost math. A transcript with a
+#: corrupted (or hostile) count would otherwise overflow when multiplied by a
+#: float price.
+MAX_TOKEN_COUNT = 10**12
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,11 +85,11 @@ class Pricing:
         if price is None:
             return None
         return (
-            usage.input_tokens * price.input
-            + usage.cache_read * price.cache_read
-            + usage.cache_write_5m * price.cache_write_5m
-            + usage.cache_write_1h * price.cache_write_1h
-            + usage.output_tokens * price.output
+            _clamp_token_count(usage.input_tokens) * price.input
+            + _clamp_token_count(usage.cache_read) * price.cache_read
+            + _clamp_token_count(usage.cache_write_5m) * price.cache_write_5m
+            + _clamp_token_count(usage.cache_write_1h) * price.cache_write_1h
+            + _clamp_token_count(usage.output_tokens) * price.output
         ) / 1_000_000
 
     @classmethod
@@ -119,9 +125,63 @@ class Pricing:
                     f"{path}: new price {fragment!r} must define every field "
                     f"(missing {sorted(missing)}) or reuse an existing model name"
                 )
-            merged = {
-                name: float(override.get(name, getattr(base, name) if base else 0.0))
-                for name in valid
-            }
+            merged: dict[str, float] = {}
+            for name in valid:
+                if name in override:
+                    merged[name] = _price_value(path, fragment, name, override[name])
+                elif base is not None:
+                    merged[name] = getattr(base, name)
+                else:  # pragma: no cover - rejected as missing above
+                    merged[name] = 0.0
             prices[fragment] = Price(**merged)
         return cls(prices)
+
+
+def _short_repr(value: object, limit: int = 80) -> str:
+    text = repr(value)
+    return text if len(text) <= limit else text[:limit] + "..."
+
+
+def _price_value(path: Path, fragment: str, name: str, value: object) -> float:
+    """Validate one override value and return it as a finite float.
+
+    Raises:
+        ValueError: If ``value`` is not a finite JSON number.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(
+            f"{path}: price for {fragment!r} field {name!r} must be a number, "
+            f"got {_short_repr(value)}"
+        )
+    try:
+        number = float(value)
+    except OverflowError as error:
+        raise ValueError(
+            f"{path}: price for {fragment!r} field {name!r} is too large, "
+            f"got {_short_repr(value)}"
+        ) from error
+    if not math.isfinite(number):
+        raise ValueError(
+            f"{path}: price for {fragment!r} field {name!r} must be finite, got {value!r}"
+        )
+    if number < 0:
+        raise ValueError(
+            f"{path}: price for {fragment!r} field {name!r} must be zero or greater, "
+            f"got {number}"
+        )
+    return number
+
+
+def _clamp_token_count(value: object) -> int:
+    """Clamp one usage counter into ``0..MAX_TOKEN_COUNT``.
+
+    Ints are compared directly (a huge int would overflow a float
+    conversion), floats must be finite first, and anything else counts as 0.
+    """
+    if isinstance(value, bool):
+        return 0
+    if isinstance(value, int):
+        return max(0, min(value, MAX_TOKEN_COUNT))
+    if isinstance(value, float) and math.isfinite(value):
+        return max(0, min(int(value), MAX_TOKEN_COUNT))
+    return 0

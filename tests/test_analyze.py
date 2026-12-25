@@ -111,6 +111,49 @@ class AnalyzeFixtureTest(unittest.TestCase):
         report = analyze_session(_session([first, second]), PRICING)
         self.assertEqual([brk.cause for brk in report.breaks], [CAUSE_INVALIDATED])
 
+    def test_one_hour_write_carries_forward_past_a_reader(self) -> None:
+        # A writes a 1h cache, B only reads it, C arrives 1000s after B: the
+        # 1h TTL still covers C, so C is invalidated, not expired.
+        t0 = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+        writer = Request(
+            session_id="t",
+            stream="main",
+            source="test",
+            model="sonnet",
+            ts=t0,
+            usage=Usage(input_tokens=5000, cache_write_1h=5000),
+        )
+        reader = _request(t0 + timedelta(seconds=10), 0, cache_read=5000)
+        third = _request(t0 + timedelta(seconds=1010), 5000)
+        report = analyze_session(_session([writer, reader, third]), PRICING)
+        self.assertEqual(len(report.breaks), 1)
+        self.assertEqual(report.breaks[0].cause, CAUSE_INVALIDATED)
+        gap = report.breaks[0].gap_seconds
+        assert gap is not None
+        self.assertAlmostEqual(gap, 1000.0)
+
+    def test_stale_one_hour_write_does_not_mask_expiry(self) -> None:
+        # A writes a 1h cache at t0; the 1h window closes at t0+3600.
+        # Long after it closed, a 350s gap must be 'expired' (the default
+        # 5-minute TTL applies again), not 'invalidated'.
+        t0 = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+        writer = Request(
+            session_id="t",
+            stream="main",
+            source="test",
+            model="sonnet",
+            ts=t0,
+            usage=Usage(input_tokens=5000, cache_write_1h=5000),
+        )
+        reader = _request(t0 + timedelta(seconds=3700), 0, cache_read=5000)
+        third = _request(t0 + timedelta(seconds=4050), 5000)
+        report = analyze_session(_session([writer, reader, third]), PRICING)
+        causes = [brk.cause for brk in report.breaks]
+        self.assertEqual(causes[-1], CAUSE_EXPIRED)
+        gap = report.breaks[-1].gap_seconds
+        assert gap is not None
+        self.assertAlmostEqual(gap, 350.0)
+
     def test_ttl_boundary_is_expired(self) -> None:
         t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
         report = analyze_session(

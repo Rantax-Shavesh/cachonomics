@@ -37,6 +37,58 @@ class PricingTest(unittest.TestCase):
     def test_cost_is_none_for_unknown_model(self) -> None:
         self.assertIsNone(Pricing().cost("mystery", Usage(input_tokens=10)))
 
+    def test_cost_clamps_absurd_usage_instead_of_overflowing(self) -> None:
+        pricing = Pricing(
+            {"m": Price(input=1, output=1, cache_read=1, cache_write_5m=1, cache_write_1h=1)}
+        )
+        huge = 10**400  # far beyond float range: unclamped math would raise OverflowError
+        usage = Usage(
+            input_tokens=huge,
+            cache_read=huge,
+            cache_write_5m=huge,
+            cache_write_1h=huge,
+            output_tokens=huge,
+        )
+        cost = pricing.cost("m", usage)
+        self.assertIsNotNone(cost)
+        assert cost is not None
+        # five counters clamped to 10**12 tokens, one dollar per million each
+        self.assertAlmostEqual(cost, 5 * 10**12 / 1_000_000)
+
+    def test_cost_clamps_negative_counts_to_zero(self) -> None:
+        pricing = Pricing(
+            {"m": Price(input=1, output=1, cache_read=1, cache_write_5m=1, cache_write_1h=1)}
+        )
+        cost = pricing.cost("m", Usage(input_tokens=-10**9, output_tokens=-5))
+        self.assertEqual(cost, 0.0)
+
+    def test_override_rejects_invalid_values(self) -> None:
+        cases: list[object] = [None, True, float("nan"), float("inf"), "expensive"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prices.json"
+            for value in cases:
+                with self.subTest(value=value):
+                    path.write_text(json.dumps({"sonnet": {"input": value}}), encoding="utf-8")
+                    with self.assertRaises(ValueError) as raised:
+                        Pricing.from_file(path)
+                    message = str(raised.exception)
+                    self.assertIn(str(path), message)
+                    self.assertIn("input", message)
+
+    def test_override_rejects_huge_int_literal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prices.json"
+            path.write_text('{"sonnet": {"input": ' + "9" * 400 + "}}", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                Pricing.from_file(path)
+
+    def test_override_rejects_negative_values(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prices.json"
+            path.write_text(json.dumps({"sonnet": {"input": -1}}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                Pricing.from_file(path)
+
     def test_override_file_merges_defaults(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "prices.json"
