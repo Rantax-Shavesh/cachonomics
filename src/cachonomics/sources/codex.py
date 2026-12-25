@@ -14,6 +14,7 @@ from the latest ``turn_context`` record.
 
 from __future__ import annotations
 
+import importlib
 import json
 from collections.abc import Iterable, Iterator
 from pathlib import Path
@@ -23,10 +24,14 @@ from cachonomics.model import Request, Session, Usage, parse_iso_utc
 
 NAME = "codex"
 
-try:  # optional dependency for .jsonl.zst rollouts
-    import zstandard as _zstandard  # type: ignore[import-not-found]
-except ImportError:  # pragma: no cover - environment dependent
-    _zstandard = None
+def _load_zstandard() -> Any:
+    try:  # optional dependency for .jsonl.zst rollouts
+        return importlib.import_module("zstandard")
+    except ImportError:
+        return None
+
+
+_zstandard: Any = _load_zstandard()
 
 
 def matches(path: Path) -> bool:

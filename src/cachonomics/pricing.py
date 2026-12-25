@@ -137,6 +137,11 @@ class Pricing:
         return cls(prices)
 
 
+def _short_repr(value: object, limit: int = 80) -> str:
+    text = repr(value)
+    return text if len(text) <= limit else text[:limit] + "..."
+
+
 def _price_value(path: Path, fragment: str, name: str, value: object) -> float:
     """Validate one override value and return it as a finite float.
 
@@ -145,9 +150,16 @@ def _price_value(path: Path, fragment: str, name: str, value: object) -> float:
     """
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(
-            f"{path}: price for {fragment!r} field {name!r} must be a number, got {value!r}"
+            f"{path}: price for {fragment!r} field {name!r} must be a number, "
+            f"got {_short_repr(value)}"
         )
-    number = float(value)
+    try:
+        number = float(value)
+    except OverflowError as error:
+        raise ValueError(
+            f"{path}: price for {fragment!r} field {name!r} is too large, "
+            f"got {_short_repr(value)}"
+        ) from error
     if not math.isfinite(number):
         raise ValueError(
             f"{path}: price for {fragment!r} field {name!r} must be finite, got {value!r}"

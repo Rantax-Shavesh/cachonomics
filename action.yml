@@ -21,6 +21,8 @@ runs:
     - name: Install cachonomics
       shell: bash
       run: python -m pip install --quiet "$GITHUB_ACTION_PATH"
+    # Note: inputs.args is intentionally word-split by the shell, so it must
+    # come from a trusted workflow author, never from pull request metadata.
     - name: Analyze transcripts
       shell: bash
       run: |

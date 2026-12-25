@@ -37,7 +37,15 @@ All notable changes to this project are documented here. The format follows
   window after the write; once it closes, later gaps fall back to the
   5-minute TTL instead of staying 1-hour forever.
 - GitHub Action: the path input is quoted, and the step tolerates exit code 1
-  (no data, input error or gate) while still failing on exit code 2.
+  (no data, input error or gate) while still failing on exit code 2. The
+  `args` input is documented as word-split and author-controlled only.
+- Pricing override files containing integer literals larger than a float
+  (e.g. a 400-digit number) raise a naming-the-field `ValueError` instead of
+  an uncaught `OverflowError`; error messages truncate absurd values.
+- `--fail-over-waste` prints the same "(priced requests only)" caveat as
+  `--fail-over-budget` when some requests used unpriced models.
+- Duplicate detection also matches on the model name, so the same timestamp
+  and token counts from two different models are not merged.
 - Chain-aware analysis: subagent chains, rewinds and branches are split by their
   `parentUuid` tree instead of being merged into one stream, which fabricated
   cache breaks between unrelated requests.

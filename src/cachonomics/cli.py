@@ -175,9 +175,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         return 1
     if args.fail_over_waste is not None and report.wasted_cost > args.fail_over_waste:
+        scope = " (priced requests only)" if report.unknown_cost_requests else ""
         print(
-            f"cachonomics: estimated waste ${report.wasted_cost:.2f} from cache breaks "
-            f"exceeds the limit of ${args.fail_over_waste:.2f}",
+            f"cachonomics: estimated waste ${report.wasted_cost:.2f}{scope} "
+            f"from cache breaks exceeds the limit of ${args.fail_over_waste:.2f}",
             file=sys.stderr,
         )
         return 1
@@ -254,6 +255,7 @@ def _request_key(request: Request) -> tuple[object, ...]:
     return (
         "fingerprint",
         ts,
+        request.model,
         usage.input_tokens,
         usage.cache_read,
         usage.cache_write_5m,

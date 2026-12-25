@@ -117,11 +117,72 @@ class CliTest(unittest.TestCase):
         ]
         self.assertEqual(len(_merge_sessions(sessions)), 2)
 
+    def test_fingerprint_includes_model(self) -> None:
+        ts = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        usage = Usage(input_tokens=1000, cache_read=500)
+        sessions = [
+            Session(
+                session_id="s",
+                stream="main",
+                source="csv",
+                requests=[
+                    Request(
+                        session_id="s", stream="main", source="csv",
+                        model=model, ts=ts, usage=usage,
+                    )
+                ],
+            )
+            for model in ("alpha", "beta")
+        ]
+        merged = _merge_sessions(sessions)
+        self.assertEqual(len(merged[0].requests), 2)
+
+    def test_fail_over_waste_notes_unpriced_requests(self) -> None:
+        priced = [
+            '{"type":"assistant","timestamp":"2026-01-01T10:00:00.000Z","sessionId":"s1",'
+            '"uuid":"a1","parentUuid":null,"message":{"id":"a1","model":"claude-sonnet-4-5",'
+            '"usage":{"input_tokens":1000,"cache_creation_input_tokens":20000,'
+            '"cache_read_input_tokens":0,"output_tokens":100}}}',
+            '{"type":"assistant","timestamp":"2026-01-01T10:00:30.000Z","sessionId":"s1",'
+            '"uuid":"a2","parentUuid":"a1","message":{"id":"a2","model":"claude-sonnet-4-5",'
+            '"usage":{"input_tokens":50000,"cache_creation_input_tokens":0,'
+            '"cache_read_input_tokens":0,"output_tokens":100}}}',
+        ]
+        unpriced = (
+            '{"type":"assistant","timestamp":"2026-01-01T10:00:00.000Z","sessionId":"s2",'
+            '"uuid":"b1","parentUuid":null,"message":{"id":"b1","model":"mystery-model",'
+            '"usage":{"input_tokens":100,"output_tokens":10}}}'
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "t.jsonl"
+            path.write_text("\n".join([*priced, unpriced]) + "\n", encoding="utf-8")
+            code, _, err = _run(
+                ["report", str(path), "--no-color", "--fail-over-waste", "0.000001"]
+            )
+        self.assertEqual(code, 1)
+        self.assertIn("priced requests only", err)
+
     def test_non_ascii_report_does_not_crash_on_cp1252_stdout(self) -> None:
+        # cp1252 cannot encode the grinning face (U+1F600); without the
+        # stdout reconfigure this raised UnicodeEncodeError.
+        payload = {
+            "type": "assistant",
+            "sessionId": "\N{GRINNING FACE}",
+            "uuid": "u1",
+            "parentUuid": None,
+            "message": {
+                "id": "m1",
+                "model": "sonnet",
+                "usage": {"input_tokens": 100, "output_tokens": 5},
+            },
+        }
         buffer = io.BytesIO()
         stdout = io.TextIOWrapper(buffer, encoding="cp1252", errors="strict")
-        with mock.patch("sys.stdout", stdout), mock.patch("sys.stderr", io.StringIO()):
-            code = main(["report", str(FIXTURE), "--no-color"])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "emoji.jsonl"
+            path.write_text(json.dumps(payload) + "\n", encoding="utf-8")
+            with mock.patch("sys.stdout", stdout), mock.patch("sys.stderr", io.StringIO()):
+                code = main(["report", str(path), "--no-color"])
         stdout.flush()
         self.assertEqual(code, 0)
         self.assertTrue(buffer.getvalue())
