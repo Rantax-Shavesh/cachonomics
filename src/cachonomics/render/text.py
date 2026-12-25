@@ -15,6 +15,7 @@ from cachonomics.analyze import (
     SessionReport,
     recommendations,
 )
+from cachonomics.render.sanitize import sanitize as sanitize
 
 BLOCKS = "\u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588"
 ASCII_BLOCKS = "_.-=+*#"
@@ -157,12 +158,12 @@ def render(report: Report, *, color: bool | None = None, top: int = 10) -> str:
             break_rows.append(
                 [
                     brk.ts.strftime("%Y-%m-%d %H:%M") if brk.ts else "?",
-                    _short(brk.session, 14),
+                    _short(sanitize(brk.session), 14),
                     format_duration(brk.gap_seconds),
                     format_tokens(brk.lost_tokens),
                     format_usd(brk.extra_cost),
-                    brk.cause,
-                    brk.tool_before or "-",
+                    sanitize(brk.cause),
+                    sanitize(brk.tool_before or "-"),
                 ]
             )
         break_colors: list[Colorizer | None] = [
@@ -180,14 +181,14 @@ def render(report: Report, *, color: bool | None = None, top: int = 10) -> str:
 
     lines.append(style.bold("tips"))
     for tip in recommendations(report):
-        lines.append("  - " + tip)
+        lines.append("  - " + sanitize(tip))
     return "\n".join(lines)
 
 
 def _session_row(session: SessionReport, unicode_ok: bool) -> list[str]:
     series = session.hit_series()[-40:]
     return [
-        _short(session.session.display_id, 26),
+        _short(sanitize(session.session.display_id), 26),
         str(session.requests),
         f"{session.hit_ratio:.0%}",
         format_usd(session.cost),
