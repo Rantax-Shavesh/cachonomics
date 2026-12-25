@@ -32,5 +32,11 @@ Public snapshots appended by the scheduled launch tracker. No logins, no posting
 - github: stars=1 forks=0 watchers=0
 - hn: hits=0
 - reddit: blocked
-- pypi: 106/106 downloads
+
+## 2026-12-25T09:16Z
+- github: stars=1 forks=0 watchers=0
+- hn: hits=0
+- reddit: blocked
+- pypi: 12 downloads last day, 118 downloads last week
+
 
