@@ -35,6 +35,37 @@ All notable changes to this project are documented here. The format follows
 - `--top` and `--min-break-tokens` reject negative values; stdin is decoded as
   UTF-8 on Windows; text and Markdown output polish (per-request average only
   over priced requests, unpriced row in Markdown).
+- Claude transcripts are parsed in a single streaming pass instead of buffering
+  the whole file and JSON-parsing every line twice.
+- Malformed transcripts with cyclic `parentUuid` chains no longer hang, and
+  token counts that are non-finite, negative or absurdly large are sanitized in
+  every adapter.
+- BOM-prefixed JSONL files keep their first line, and the Claude probe no longer
+  claims generic JSONL that merely has a `message` object.
+- Stdin dispatches between Claude and Codex JSONL instead of assuming Claude,
+  and an explicitly passed `.jsonl.zst` file reports the `zstandard` install
+  hint when the extra is missing.
+- `.jsonl.zst` rollouts are decoded incrementally, so a multi-byte UTF-8
+  character split across decompression chunks is no longer mangled.
+- JSONL records with integers longer than Python's 4300-digit limit no longer
+  crash stdin or file parsing (huge integers are bounded to the token clamp),
+  and `NaN`/`Infinity` values in a `--pricing` override are rejected with a
+  clear error instead of producing invalid JSON output.
+- Byte-order marks are stripped per line in both adapters and on stdin, so a
+  mid-file BOM no longer drops a line; `.jsonl.zst` rollouts are decoded line
+  by line across chunk boundaries.
+- Cyclic `parentUuid` chains no longer produce cyclic `prev_id` links or
+  spurious cache breaks; a request whose chain has no root is marked with an
+  internal `prev_id` sentinel, so all-cyclic transcripts no longer fall back to
+  comparing unrelated requests in order.
+- Deeply nested JSON (thousands of brackets) no longer crashes the parser with
+  an uncaught `RecursionError`.
+- Pricing overrides reject `400+`-digit integer literals (and `null`, booleans,
+  negative and non-finite values) with a clear `ValueError` naming the file and
+  field instead of crashing with `OverflowError`/`TypeError`.
+- The Claude probe no longer accepts a bare `uuid` key, and files that parse
+  without yielding any request are counted as skipped rather than silently
+  dropped.
 
 ### Changed
 

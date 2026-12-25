@@ -16,12 +16,15 @@ assumed to be UTC, numeric epochs (seconds or milliseconds) are converted.
 from __future__ import annotations
 
 import csv
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 
 from cachonomics.model import Request, Session, Usage, sort_requests
 
 NAME = "csv"
+
+_MAX_TOKEN_COUNT = 10**12
 
 ALIASES: dict[str, tuple[str, ...]] = {
     "ts": ("timestamp", "time", "ts", "datetime", "date"),
@@ -122,9 +125,12 @@ def _int(row: dict[str, str], column: tuple[str, str] | None) -> int:
     if not raw:
         return 0
     try:
-        return max(0, int(float(raw)))
+        value = float(raw)
     except ValueError:
         return 0
+    if not math.isfinite(value):
+        return 0
+    return max(0, min(int(value), _MAX_TOKEN_COUNT))
 
 
 def _parse_ts(raw: str) -> datetime | None:

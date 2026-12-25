@@ -94,6 +94,8 @@ cachonomics report --fail-over-budget 5
 
 Exit codes: `0` success, `1` no data, an input error or a failed `--fail-over-budget` gate (a report still prints when some files parsed), `2` bad usage. `--since` assumes UTC when the value has no timezone, matching the timestamps in the report.
 
+**Stdin detection:** when `PATH` is `-`, cachonomics scans the first 100 JSON records (up to 10,000 raw lines, skipping blanks and broken lines) for a Codex rollout marker (`session_meta`, `turn_context` or `event_msg`). Lines without such a marker are parsed as Claude Code JSONL. If a Codex marker appears after the peek limit, pass the file directly instead of piping it.
+
 ## Supported sources
 
 | Source | Format | Notes |
@@ -114,6 +116,10 @@ The heuristics are deliberately simple and documented, because a transcript does
 4. Cause: a gap at or beyond the TTL (300s, 3600s when that request wrote a 1-hour cache, or `--ttl`) is `expired`; a prompt that more than halved is `compacted`; anything else mid-activity is `invalidated`.
 
 Extra cost per break is estimated as `lost_tokens × (input_price − cache_read_price)`: the premium you paid over an ideal cache hit. Treat it as a directional estimate, not an invoice.
+
+### Malformed numbers
+
+Token counts are clamped to `0..10^12` in every adapter. Non-finite values (`NaN`, `Infinity`) become `0`, and integers above `10^12` are clamped to `10^12`, rather than crashing the parser; negative counts become `0`. This keeps a single corrupt line from aborting a whole report.
 
 ## Pricing
 

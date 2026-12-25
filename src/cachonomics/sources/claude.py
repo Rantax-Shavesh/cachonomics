@@ -16,18 +16,25 @@ structure fall back to linear, file-order analysis.
 
 from __future__ import annotations
 
-import json
+import math
 from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from cachonomics.model import Request, Session, Usage, parse_iso_utc, sort_requests
+from cachonomics.sources.json_lines import load_dict
 
 NAME = "claude-code"
 
 _STRUCTURE_SCAN_LINES = 20
 _SESSION_MARKERS = frozenset({"assistant", "user", "summary", "system"})
+_MAX_TOKEN_COUNT = 10**12
+# Sentinel prev_id for requests whose parent chain is cyclic and never reaches
+# a root. It is truthy so the analyzer treats the stream as chain-linked
+# (never falling back to comparing unrelated requests in order) and resolves
+# to no request, so no break is charged to them. It is never rendered.
+_CYCLIC_CHAIN_SENTINEL = "<cyclic-chain>"
 
 
 def matches(path: Path) -> bool:
@@ -35,58 +42,80 @@ def matches(path: Path) -> bool:
     if path.suffix.lower() != ".jsonl":
         return False
     try:
-        with path.open(encoding="utf-8", errors="replace") as handle:
+        with path.open(encoding="utf-8-sig", errors="replace") as handle:
             for count, raw in enumerate(handle):
                 if count >= _STRUCTURE_SCAN_LINES:
                     break
-                line = raw.strip()
+                line = raw.lstrip("\ufeff").strip()
                 if not line:
                     continue
-                try:
-                    obj: Any = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if not isinstance(obj, dict):
-                    continue
-                if (
-                    "sessionId" in obj
-                    or obj.get("type") in _SESSION_MARKERS
-                    or isinstance(obj.get("message"), dict)
-                ):
+                obj = load_dict(line)
+                if obj is not None and _looks_like_entry(obj):
                     return True
     except OSError:
         return False
     return False
 
 
+def _looks_like_entry(obj: dict[str, Any]) -> bool:
+    """True for a line that is specific enough to be a Claude Code entry.
+
+    A bare ``message`` object is common in unrelated JSONL, so it only counts
+    when it carries ``usage``; a ``uuid`` alone is too generic, so it only
+    counts alongside a structural parent or sidechain marker; otherwise the
+    line needs a session or type marker.
+    """
+    message = obj.get("message")
+    if isinstance(message, dict) and isinstance(message.get("usage"), dict):
+        return True
+    if isinstance(obj.get("sessionId"), str) or isinstance(obj.get("session_id"), str):
+        return True
+    if obj.get("type") in _SESSION_MARKERS:
+        return True
+    return isinstance(obj.get("uuid"), str) and any(
+        key in obj for key in ("parentUuid", "isSidechain")
+    )
+
+
 def parse_file(path: Path) -> list[Session]:
     """Parse one transcript file into sessions."""
-    with path.open(encoding="utf-8", errors="replace") as handle:
+    with path.open(encoding="utf-8-sig", errors="replace") as handle:
         return parse_lines(handle, origin=path.stem)
 
 
 def parse_lines(lines: Iterable[str], origin: str = "<stdin>") -> list[Session]:
-    """Parse JSONL lines into sessions, one per prompt chain."""
-    raw_lines = [line for line in lines if line.strip()]
-    parents, sidechain = _structure(raw_lines)
+    """Parse JSONL lines into sessions, one per prompt chain.
 
+    A single streaming pass collects the parent tree and the request candidates
+    together; chains are resolved afterwards from the in-memory maps.
+    """
+    parents: dict[str, str | None] = {}
+    sidechain: dict[str, bool] = {}
     candidates: list[Request] = []
     legacy_stream: dict[int, str] = {}
     legacy_tool: dict[tuple[str, str], str] = {}
     tools: dict[str, str] = {}
     seen: dict[str, int] = {}
 
-    for raw in raw_lines:
-        obj = _load(raw)
+    for raw in lines:
+        line = raw.lstrip("\ufeff").strip()
+        if not line:
+            continue
+        obj = load_dict(line)
         if obj is None:
             continue
+        raw_uuid = obj.get("uuid")
+        uuid: str | None = raw_uuid if isinstance(raw_uuid, str) else None
+        if uuid is not None:
+            parent = obj.get("parentUuid")
+            parents[uuid] = parent if isinstance(parent, str) else None
+            sidechain[uuid] = bool(obj.get("isSidechain"))
         message = obj.get("message")
         if not isinstance(message, dict):
             continue
-        request_uuid = obj.get("uuid") if isinstance(obj.get("uuid"), str) else None
         tool_name = _last_tool(message.get("content"))
-        if request_uuid is not None and tool_name is not None:
-            tools[request_uuid] = tool_name
+        if uuid is not None and tool_name is not None:
+            tools[uuid] = tool_name
         usage_obj = message.get("usage")
         if not isinstance(usage_obj, dict):
             continue
@@ -94,7 +123,7 @@ def parse_lines(lines: Iterable[str], origin: str = "<stdin>") -> list[Session]:
         if usage.is_empty():
             continue
         session_id = str(obj.get("sessionId") or obj.get("session_id") or origin)
-        message_id = message.get("id") or obj.get("uuid")
+        message_id = message.get("id") or uuid
         if message_id:
             dedupe_key = f"{session_id}:{message_id}"
         else:
@@ -118,34 +147,17 @@ def parse_lines(lines: Iterable[str], origin: str = "<stdin>") -> list[Session]:
                 model=str(message.get("model") or "unknown"),
                 ts=parse_iso_utc(obj.get("timestamp")),
                 usage=usage,
-                tool_before=None if request_uuid is not None else legacy_tool.get(key),
+                tool_before=None if uuid is not None else legacy_tool.get(key),
                 message_id=str(message_id) if message_id else None,
-                request_id=request_uuid,
+                request_id=uuid,
             )
         )
         seen[dedupe_key] = len(candidates) - 1
-        if request_uuid is None and tool_name is not None:
+        if uuid is None and tool_name is not None:
             legacy_tool[key] = tool_name
 
     _resolve_chains(candidates, parents, sidechain, tools)
     return _group(candidates, legacy_stream)
-
-
-def _structure(raw_lines: list[str]) -> tuple[dict[str, str | None], dict[str, bool]]:
-    """Collect the uuid -> parent map and sidechain flags from a first pass."""
-    parents: dict[str, str | None] = {}
-    sidechain: dict[str, bool] = {}
-    for raw in raw_lines:
-        obj = _load(raw)
-        if obj is None:
-            continue
-        uuid = obj.get("uuid")
-        if not isinstance(uuid, str):
-            continue
-        parent = obj.get("parentUuid")
-        parents[uuid] = parent if isinstance(parent, str) else None
-        sidechain[uuid] = bool(obj.get("isSidechain"))
-    return parents, sidechain
 
 
 def _resolve_chains(
@@ -159,15 +171,48 @@ def _resolve_chains(
     prev_memo: dict[str, str | None] = {}
     stream_memo: dict[str, str] = {}
     tool_memo: dict[str, str | None] = {}
+    acyclic_memo: dict[str, bool] = {}
     for index, request in enumerate(requests):
         uuid = request.request_id
         if uuid is None or uuid not in parents:
             continue
-        prev_id = _nearest_request(uuid, parents, request_uuids, prev_memo)
+        if _chain_is_acyclic(uuid, parents, acyclic_memo):
+            prev_id = _nearest_request(uuid, parents, request_uuids, prev_memo)
+        else:
+            # A cyclic parent chain never reaches a root; mark it so the
+            # analyzer does not fall back to comparing unrelated requests.
+            prev_id = _CYCLIC_CHAIN_SENTINEL
         stream = _stream_of(uuid, parents, sidechain, stream_memo)
         parent = parents.get(uuid)
         tool = _nearest_tool(parent, parents, tools, tool_memo) if parent else None
         requests[index] = replace(request, prev_id=prev_id, stream=stream, tool_before=tool)
+
+
+def _chain_is_acyclic(
+    uuid: str,
+    parents: dict[str, str | None],
+    memo: dict[str, bool],
+) -> bool:
+    """True when walking parentUuid from uuid reaches a root node."""
+    if uuid in memo:
+        return memo[uuid]
+    trail: list[str] = []
+    seen: set[str] = set()
+    cur: str | None = uuid
+    result = True
+    while cur is not None:
+        if cur in memo:
+            result = memo[cur]
+            break
+        if cur in seen:
+            result = False
+            break
+        seen.add(cur)
+        trail.append(cur)
+        cur = parents.get(cur)
+    for item in trail:
+        memo[item] = result
+    return result
 
 
 def _nearest_request(
@@ -177,9 +222,11 @@ def _nearest_request(
     memo: dict[str, str | None],
 ) -> str | None:
     trail: list[str] = []
+    seen: set[str] = {uuid}
     cur = parents.get(uuid)
     found: str | None = None
-    while cur is not None:
+    while cur is not None and cur not in seen:
+        seen.add(cur)
         if cur in request_uuids:
             found = cur
             break
@@ -201,11 +248,13 @@ def _stream_of(
     memo: dict[str, str],
 ) -> str:
     trail: list[str] = []
+    seen: set[str] = set()
     cur: str | None = uuid
-    while cur is not None and cur not in memo:
+    while cur is not None and cur not in memo and cur not in seen:
+        seen.add(cur)
         trail.append(cur)
         cur = parents.get(cur)
-    base = memo[cur] if cur is not None else "main"
+    base = memo.get(cur, "main") if cur is not None else "main"
     if base == "main":
         root_index = None
         for index in range(len(trail) - 1, -1, -1):
@@ -231,9 +280,11 @@ def _nearest_tool(
     memo: dict[str, str | None],
 ) -> str | None:
     trail: list[str] = []
+    seen: set[str] = set()
     cur: str | None = uuid
     found: str | None = None
-    while cur is not None:
+    while cur is not None and cur not in seen:
+        seen.add(cur)
         if cur in memo:
             found = memo[cur]
             break
@@ -283,8 +334,12 @@ def _usage_from(usage: dict[str, Any]) -> Usage:
     def as_int(value: object) -> int:
         if isinstance(value, bool):
             return 0
-        if isinstance(value, (int, float)):
-            return int(value)
+        if isinstance(value, int):
+            return max(0, min(value, _MAX_TOKEN_COUNT))
+        if isinstance(value, float):
+            if not math.isfinite(value):
+                return 0
+            return max(0, min(int(value), _MAX_TOKEN_COUNT))
         return 0
 
     total_write = as_int(usage.get("cache_creation_input_tokens"))
@@ -317,9 +372,3 @@ def _last_tool(content: object) -> str | None:
     return name
 
 
-def _load(raw: str) -> dict[str, Any] | None:
-    try:
-        obj: Any = json.loads(raw)
-    except json.JSONDecodeError:
-        return None
-    return obj if isinstance(obj, dict) else None

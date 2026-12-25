@@ -14,19 +14,33 @@ from the latest ``turn_context`` record.
 
 from __future__ import annotations
 
-import json
+import codecs
+import importlib
+import math
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
 from cachonomics.model import Request, Session, Usage, parse_iso_utc
+from cachonomics.sources.json_lines import load_dict
 
 NAME = "codex"
 
-try:  # optional dependency for .jsonl.zst rollouts
-    import zstandard as _zstandard  # type: ignore[import-not-found]
-except ImportError:  # pragma: no cover - environment dependent
-    _zstandard = None
+def _load_zstandard() -> Any:
+    try:  # optional dependency for .jsonl.zst rollouts
+        return importlib.import_module("zstandard")
+    except ImportError:
+        return None
+
+
+_zstandard: Any = _load_zstandard()
+
+_MAX_TOKEN_COUNT = 10**12
+
+
+def zstd_available() -> bool:
+    """True when the optional ``zstandard`` package is installed."""
+    return _zstandard is not None
 
 
 def matches(path: Path) -> bool:
@@ -40,14 +54,11 @@ def matches(path: Path) -> bool:
         for count, raw in enumerate(_iter_lines(path)):
             if count >= 20:
                 break
-            line = raw.strip()
+            line = raw.lstrip("\ufeff").strip()
             if not line:
                 continue
-            try:
-                obj: Any = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(obj, dict) and obj.get("type") in {
+            obj = load_dict(line)
+            if obj is not None and obj.get("type") in {
                 "session_meta",
                 "turn_context",
                 "event_msg",
@@ -61,17 +72,19 @@ def matches(path: Path) -> bool:
 def parse_file(path: Path) -> list[Session]:
     """Parse one rollout file into a single session stream."""
     session_id = path.stem.removesuffix(".jsonl")
+    return parse_lines(_iter_lines(path), session_id=session_id)
+
+
+def parse_lines(lines: Iterable[str], session_id: str = "<stdin>") -> list[Session]:
+    """Parse rollout JSONL lines into a single session stream."""
     model = "unknown"
     requests: list[Request] = []
-    for raw in _iter_lines(path):
-        line = raw.strip()
+    for raw in lines:
+        line = raw.lstrip("\ufeff").strip()
         if not line:
             continue
-        try:
-            obj: Any = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(obj, dict):
+        obj = load_dict(line)
+        if obj is None:
             continue
         payload = obj.get("payload")
         if not isinstance(payload, dict):
@@ -108,11 +121,31 @@ def _iter_lines(path: Path) -> Iterator[str]:
                 "(pip install cachonomics[zstd]) or decompress it first"
             )
         with path.open("rb") as raw:
-            reader: Iterable[bytes] = _zstandard.ZstdDecompressor().stream_reader(raw)
-            for chunk in reader:
-                yield chunk.decode("utf-8", "replace")
+            reader = _zstandard.ZstdDecompressor().stream_reader(raw)
+            decoder = codecs.getincrementaldecoder("utf-8")("replace")
+            buffer = ""
+            try:
+                while True:
+                    chunk = reader.read(65536)
+                    if not chunk:
+                        break
+                    buffer += decoder.decode(chunk)
+                    while "\n" in buffer:
+                        line, buffer = buffer.split("\n", 1)
+                        yield line
+            except Exception as error:
+                zstd_error = getattr(_zstandard, "ZstdError", None)
+                if zstd_error is not None and isinstance(error, zstd_error):
+                    raise ValueError(f"{path}: corrupt zstd data: {error}") from error
+                raise
+            buffer += decoder.decode(b"", final=True)
+            while "\n" in buffer:
+                line, buffer = buffer.split("\n", 1)
+                yield line
+            if buffer:
+                yield buffer
     else:
-        with path.open(encoding="utf-8", errors="replace") as handle:
+        with path.open(encoding="utf-8-sig", errors="replace") as handle:
             yield from handle
 
 
@@ -126,8 +159,12 @@ def _usage_from(info: object) -> Usage | None:
     def as_int(value: object) -> int:
         if isinstance(value, bool):
             return 0
-        if isinstance(value, (int, float)):
-            return int(value)
+        if isinstance(value, int):
+            return max(0, min(value, _MAX_TOKEN_COUNT))
+        if isinstance(value, float):
+            if not math.isfinite(value):
+                return 0
+            return max(0, min(int(value), _MAX_TOKEN_COUNT))
         return 0
 
     total_input = as_int(last.get("input_tokens"))

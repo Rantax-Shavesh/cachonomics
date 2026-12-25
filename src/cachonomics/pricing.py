@@ -19,6 +19,7 @@ must either match an existing entry or define all five fields.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, fields
 from pathlib import Path
 
@@ -48,6 +49,11 @@ DEFAULT_PRICES: dict[str, Price] = {
         input=1.0, output=5.0, cache_read=0.1, cache_write_5m=1.25, cache_write_1h=2.0
     ),
 }
+
+
+def _reject_constant(value: str) -> float:
+    """Reject JSON's NaN/Infinity constants so they never enter the price table."""
+    raise ValueError(f"invalid JSON constant: {value}")
 
 
 class Pricing:
@@ -94,7 +100,9 @@ class Pricing:
             FileNotFoundError: If ``path`` does not exist.
             ValueError: If the file is not a JSON object of price objects.
         """
-        raw: object = json.loads(path.read_text(encoding="utf-8"))
+        raw: object = json.loads(
+            path.read_text(encoding="utf-8"), parse_constant=_reject_constant
+        )
         if not isinstance(raw, dict):
             raise ValueError(f"{path}: expected a JSON object of model -> price")
         prices = dict(DEFAULT_PRICES)
@@ -119,9 +127,47 @@ class Pricing:
                     f"{path}: new price {fragment!r} must define every field "
                     f"(missing {sorted(missing)}) or reuse an existing model name"
                 )
-            merged = {
-                name: float(override.get(name, getattr(base, name) if base else 0.0))
-                for name in valid
-            }
+            merged: dict[str, float] = {}
+            for name in valid:
+                if name in override:
+                    merged[name] = _price_value(path, fragment, name, override[name])
+                elif base is not None:
+                    merged[name] = getattr(base, name)
+                else:  # pragma: no cover - rejected as missing above
+                    merged[name] = 0.0
             prices[fragment] = Price(**merged)
         return cls(prices)
+def _short_repr(value: object, limit: int = 80) -> str:
+    text = repr(value)
+    return text if len(text) <= limit else text[:limit] + "..."
+
+
+def _price_value(path: Path, fragment: str, name: str, value: object) -> float:
+    """Validate one override value and return it as a finite float.
+
+    Raises:
+        ValueError: If ``value`` is not a finite, non-negative JSON number.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(
+            f"{path}: price for {fragment!r} field {name!r} must be a number, "
+            f"got {_short_repr(value)}"
+        )
+    try:
+        number = float(value)
+    except OverflowError as error:
+        raise ValueError(
+            f"{path}: price for {fragment!r} field {name!r} is too large, "
+            f"got {_short_repr(value)}"
+        ) from error
+    if not math.isfinite(number):
+        raise ValueError(
+            f"{path}: price for {fragment!r} field {name!r} must be finite, "
+            f"got {_short_repr(value)}"
+        )
+    if number < 0:
+        raise ValueError(
+            f"{path}: price for {fragment!r} field {name!r} must be zero or greater, "
+            f"got {number}"
+        )
+    return number
