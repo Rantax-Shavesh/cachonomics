@@ -23,15 +23,20 @@ Repo: `D:\OPENCODE\cachonomics` · GitHub: `Rantax-Shavesh/cachonomics` · Phase
 | Wave 2 | auditor (subagent, fresh context, own model) | Re-auditing PR #5 (`dd3e0c1`) | PASS with follow-ups M1–M3 (waste gate caveat, huge-int OverflowError, weak cp1252 test) - all fixed in `81a5d67`; L1–L5 documented | done |
 | Wave 2 | auditor (inline, subagents quota-limited) | Re-auditing hardened PR #3 | PASS - sanitizer holds against hostile inputs (OSC/DCS/CSI/two-char ESC, bidi/format chars, U+2028/29/NEL, table-cell pipes/brackets/links); 91 tests OK | done |
 | Wave 2 | auditor (inline, subagents quota-limited) | Re-auditing hardened PR #4 | found zstd stream not incrementally decoded (multi-byte UTF-8 split across chunks mangled) + dead code | done |
-| Wave 3 | PR #4 fixer (inline, main session) | Closed all 8 PR #4 findings on `auto/fix-sources` (`b6cc4c1`, `ca5fa74`, `49f3b4c`), then incremental zstd UTF-8 decode + test on `ca5fa74` | 103 tests OK, mypy strict OK, ruff OK | done |
+| Wave 3 | PR #4 fixer (inline, main session) | Closed all 8 PR #4 findings on `auto/fix-sources` (`b6cc4c1`), incremental zstd UTF-8 decode (`ca5fa74`), robust zstandard import (`49f3b4c`) | 103 tests OK, mypy strict OK, ruff OK | done |
+| Wave 2 | auditor (subagent, fresh context, own model) | Re-auditing PR #4 (`ca5fa74`) | FAIL - HIGH: real `zstandard` stream_reader is not iterable so `.jsonl.zst` always failed (test mocked around it); MEDIUM: pricing 400-digit-int `OverflowError`/`null` `TypeError` crashes, deep-nesting `RecursionError`; LOW: `claude.matches()` mid-file BOM, README clamp wording, all-cyclic fallback | done |
+| Wave 3 | PR #4 fixer (main session) | Real `read(65536)` zstd loop + `ZstdError`→`ValueError`, `_price_value` validation, `RecursionError` guard, cyclic `prev_id` sentinel, `matches()` BOM strip (`d023be7`) | 112 tests OK (0 skipped), mypy strict OK, ruff OK; real zstandard 0.26.0 round-trip + corrupt-file e2e verified (exit 0 / clean error) | done |
 
 ## Summary
 
 Wave 1 shipped two PRs (CLI features, docs) and a stateless audit that found 15 real defects
-outside the test suite. All five PRs have now been audited inline (fresh subagents were unavailable:
-free usage limit). PR #3 passes its re-audit; PR #5 had one real defect (1h TTL carry-forward never
-expired), now fixed at `dd3e0c1`; PR #4's 8 findings are closed at `b6cc4c1` plus an incremental
-zstd UTF-8 decode fix at `ca5fa74`. Suites: PR #3 91, PR #4 103, PR #5 93 tests green; mypy and ruff
-clean everywhere. All PRs #1–#5 remain open and unmerged for morning review. The scheduled OpenCode
-automations (engagement tracker every 3h, nightly maintenance 03:00 IST, morning digest 07:30 IST)
-keep working independently of this loop.
+outside the test suite. All five PRs have now had fresh-context audits (subagents on the nvidia
+provider after the shared free pool hit its limit). PR #1, #2 and #3 pass. PR #5's 1h TTL
+carry-forward defect was fixed at `dd3e0c1` and its audit follow-ups at `81a5d67` (96 tests). PR #4's
+8 original findings were closed at `b6cc4c1`; a fresh re-audit then caught a HIGH bug the tests had
+mocked around — the real `zstandard` stream reader is not iterable, so `.jsonl.zst` never worked —
+plus pricing-overflow, recursion and cyclic-chain issues, all fixed at `d023be7` and verified
+end-to-end against real zstandard 0.26.0 (112 tests, 0 skipped). Suites: PR #3 91, PR #4 112, PR #5
+96 tests green; mypy and ruff clean everywhere. All PRs #1–#5 remain open and unmerged for morning
+review. The scheduled OpenCode automations (engagement tracker every 3h, nightly maintenance 03:00
+IST, morning digest 07:30 IST) keep working independently of this loop.
