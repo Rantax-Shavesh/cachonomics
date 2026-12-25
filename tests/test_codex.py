@@ -7,6 +7,8 @@ import unittest
 from datetime import timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
+from unittest import mock
 
 from cachonomics.analyze import analyze_session
 from cachonomics.pricing import Price, Pricing
@@ -128,6 +130,42 @@ class CodexAdapterTest(unittest.TestCase):
         self.assertEqual(first.output_tokens, 3)
         self.assertEqual(second.input_tokens, 10**12)
         self.assertEqual(second.output_tokens, 0)
+
+
+
+    def test_zstd_stream_split_multibyte_utf8_decodes_cleanly(self) -> None:
+        class _FakeDecompressor:
+            def stream_reader(self, fh: Any) -> Any:
+                data = fh.read()
+
+                class _Reader:
+                    def __iter__(self) -> Any:
+                        for i in range(len(data)):
+                            yield data[i : i + 1]
+
+                return _Reader()
+
+        class _FakeZstd:
+            @staticmethod
+            def ZstdDecompressor() -> _FakeDecompressor:
+                return _FakeDecompressor()
+
+        turns = (
+            '{"type":"turn_context","timestamp":"2026-01-01T00:00:00Z",'
+            '"payload":{"model":"gpt-5-cod\u00e9"}}\n'
+        )
+        event = (
+            '{"type":"event_msg","timestamp":"2026-01-01T00:00:01Z",'
+            '"payload":{"type":"token_count","info":{"last_token_usage":'
+            '{"input_tokens":10,"output_tokens":1}}}}\n'
+        )
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rollout.jsonl.zst"
+            path.write_bytes((turns + event).encode("utf-8"))
+            with mock.patch.object(codex, "_zstandard", _FakeZstd):
+                sessions = codex.parse_file(path)
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(sessions[0].requests[0].model, "gpt-5-codé")
 
 
 

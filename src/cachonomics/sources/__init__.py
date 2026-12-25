@@ -71,17 +71,6 @@ def parse_stdin(lines: Iterable[str]) -> list[Session]:
         if json_records >= _PEEK_JSON_LINES or len(buffered) >= _PEEK_RAW_LINES:
             break
     combined = chain(buffered, source)
-    if codex_found or _looks_like_codex(buffered):
+    if codex_found:
         return codex.parse_lines(combined)
     return claude.parse_lines(combined)
-
-
-def _looks_like_codex(lines: Iterable[str]) -> bool:
-    for raw in lines:
-        line = raw.lstrip("\ufeff").strip()
-        if not line:
-            continue
-        obj = load_dict(line)
-        if obj is not None and obj.get("type") in _CODEX_MARKERS:
-            return True
-    return False

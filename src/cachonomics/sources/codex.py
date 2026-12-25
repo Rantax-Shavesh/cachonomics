@@ -14,6 +14,7 @@ from the latest ``turn_context`` record.
 
 from __future__ import annotations
 
+import codecs
 import math
 from collections.abc import Iterable, Iterator
 from pathlib import Path
@@ -115,12 +116,17 @@ def _iter_lines(path: Path) -> Iterator[str]:
             )
         with path.open("rb") as raw:
             reader: Iterable[bytes] = _zstandard.ZstdDecompressor().stream_reader(raw)
+            decoder = codecs.getincrementaldecoder("utf-8")("replace")
             buffer = ""
             for chunk in reader:
-                buffer += chunk.decode("utf-8", "replace")
+                buffer += decoder.decode(chunk)
                 while "\n" in buffer:
                     line, buffer = buffer.split("\n", 1)
                     yield line
+            buffer += decoder.decode(b"", final=True)
+            while "\n" in buffer:
+                line, buffer = buffer.split("\n", 1)
+                yield line
             if buffer:
                 yield buffer
     else:

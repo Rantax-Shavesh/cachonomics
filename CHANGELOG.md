@@ -45,6 +45,8 @@ All notable changes to this project are documented here. The format follows
 - Stdin dispatches between Claude and Codex JSONL instead of assuming Claude,
   and an explicitly passed `.jsonl.zst` file reports the `zstandard` install
   hint when the extra is missing.
+- `.jsonl.zst` rollouts are decoded incrementally, so a multi-byte UTF-8
+  character split across decompression chunks is no longer mangled.
 - JSONL records with integers longer than Python's 4300-digit limit no longer
   crash stdin or file parsing (huge integers are bounded to the token clamp),
   and `NaN`/`Infinity` values in a `--pricing` override are rejected with a
