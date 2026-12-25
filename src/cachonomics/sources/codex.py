@@ -15,19 +15,25 @@ from the latest ``turn_context`` record.
 from __future__ import annotations
 
 import codecs
+import importlib
 import math
 from collections.abc import Iterable, Iterator
 from pathlib import Path
+from typing import Any
 
 from cachonomics.model import Request, Session, Usage, parse_iso_utc
 from cachonomics.sources.json_lines import load_dict
 
 NAME = "codex"
 
-try:  # optional dependency for .jsonl.zst rollouts
-    import zstandard as _zstandard  # type: ignore[import-not-found]
-except ImportError:  # pragma: no cover - environment dependent
-    _zstandard = None
+def _load_zstandard() -> Any:
+    try:  # optional dependency for .jsonl.zst rollouts
+        return importlib.import_module("zstandard")
+    except ImportError:
+        return None
+
+
+_zstandard: Any = _load_zstandard()
 
 _MAX_TOKEN_COUNT = 10**12
 
