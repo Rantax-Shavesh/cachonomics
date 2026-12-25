@@ -152,6 +152,11 @@ def _price_value(path: Path, fragment: str, name: str, value: object) -> float:
         raise ValueError(
             f"{path}: price for {fragment!r} field {name!r} must be finite, got {value!r}"
         )
+    if number < 0:
+        raise ValueError(
+            f"{path}: price for {fragment!r} field {name!r} must be zero or greater, "
+            f"got {number}"
+        )
     return number
 
 

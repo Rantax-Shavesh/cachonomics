@@ -75,6 +75,13 @@ class PricingTest(unittest.TestCase):
                     self.assertIn(str(path), message)
                     self.assertIn("input", message)
 
+    def test_override_rejects_negative_values(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prices.json"
+            path.write_text(json.dumps({"sonnet": {"input": -1}}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                Pricing.from_file(path)
+
     def test_override_file_merges_defaults(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "prices.json"

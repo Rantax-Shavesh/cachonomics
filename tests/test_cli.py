@@ -160,6 +160,18 @@ class CliTest(unittest.TestCase):
         code, _, _ = _run(["report", str(FIXTURE), "--no-color", "--fail-over-waste", "100"])
         self.assertEqual(code, 0)
 
+    def test_non_finite_gates_and_ttl_are_rejected(self) -> None:
+        for flag, value in (
+            ("--fail-over-budget", "nan"),
+            ("--fail-over-budget", "inf"),
+            ("--fail-over-waste", "nan"),
+            ("--fail-over-waste", "inf"),
+            ("--ttl", "nan"),
+            ("--ttl", "inf"),
+        ):
+            with self.subTest(flag=flag, value=value), self.assertRaises(SystemExit):
+                _run(["report", str(FIXTURE), flag, value])
+
     def test_invalid_pricing_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "prices.json"

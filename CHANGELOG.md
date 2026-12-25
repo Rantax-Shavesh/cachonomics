@@ -20,7 +20,10 @@ All notable changes to this project are documented here. The format follows
 
 - Pricing override files are validated: `null`, booleans, `NaN`/`Infinity` and
   non-numeric strings raise a `ValueError` naming the file and field instead of
-  crashing with `TypeError` or poisoning the cost math.
+  crashing with `TypeError` or poisoning the cost math, and negative prices are
+  rejected.
+- `--fail-over-budget`, `--fail-over-waste` and `--ttl` reject `nan`/`inf`
+  instead of silently accepting them as gate thresholds.
 - Absurd token counts are clamped to `0..10**12` before cost math, so a
   corrupted or hostile transcript can no longer overflow `pricing.cost`.
 - Duplicate-session merging keys on the source adapter as well, and requests

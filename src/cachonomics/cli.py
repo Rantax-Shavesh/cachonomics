@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import math
 import sys
 from collections.abc import Sequence
 from datetime import datetime, timezone
@@ -343,6 +344,8 @@ def _non_negative_float(value: str) -> float:
         number = float(value)
     except ValueError as error:
         raise argparse.ArgumentTypeError(f"invalid number {value!r}") from error
+    if not math.isfinite(number):
+        raise argparse.ArgumentTypeError("must be a finite number")
     if number < 0:
         raise argparse.ArgumentTypeError("must be zero or greater")
     return number
@@ -356,6 +359,8 @@ def _parse_ttl(value: str) -> float:
         raise argparse.ArgumentTypeError(
             f"invalid TTL {value!r}; use seconds, e.g. 300"
         ) from error
+    if not math.isfinite(seconds):
+        raise argparse.ArgumentTypeError("TTL must be a finite number")
     if seconds <= 0:
         raise argparse.ArgumentTypeError("TTL must be positive")
     return seconds
