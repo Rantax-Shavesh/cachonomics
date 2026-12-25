@@ -17,17 +17,20 @@ Repo: `D:\OPENCODE\cachonomics` · GitHub: `Rantax-Shavesh/cachonomics` · Phase
 | Wave 3 | fixer B (general) - security-reviewer | Render hardening: markdown + terminal escape injection → [PR #3](https://github.com/Rantax-Shavesh/cachonomics/pull/3) | 85 tests OK, mypy strict OK, ruff OK | done |
 | Wave 2 | auditor (fresh context) | Reviewing the PR #3 diff | FAIL - 3 bypasses (1 high, 2 med) + 3 low | done |
 | Wave 3 | fixer B follow-up (main, subagent model outage) | Hardened PR #3: shared `render/sanitize.py`, removed session-id code spans, escaped `[`/`]`, strip bidi/format + U+2028/29/NEL, broadened two-char ESC (commit `85c2dea`) | 91 tests OK, mypy strict OK, ruff OK, GFM spot-check | done |
-| Wave 2 | auditor (fresh context) | Re-auditing hardened PR #3 | blocked - subagent free usage limit reached | blocked |
-| Wave 3 | fixer C (general) - verification-loop | CLI/core: 7 findings → [PR #5](https://github.com/Rantax-Shavesh/cachonomics/pull/5) | 90 tests OK, mypy strict OK, ruff OK; suite fails 8+4 without fixes | done |
-| Wave 2 | auditor (fresh context) | Reviewing the PR #5 diff | blocked - subagent free usage limit reached | blocked |
-| Wave 3 | PR #4 fixer (inline, main session) | Closed all 8 PR #4 findings on `auto/fix-sources` (`b6cc4c1`): bounded huge JSON ints (`json_lines.py`), per-line BOM strip (files, stdin, zstd), tightened Claude probe (no bare `uuid`), zero-request parses counted as skipped, documented stdin detection rule, reject non-finite pricing overrides, zstd chunk line-splitting, `prev_id=None` on rootless cycles | 102 tests OK, mypy strict OK, ruff OK | done |
+| Wave 3 | fixer C (general) - verification-loop | CLI/core: 7 findings → [PR #5](https://github.com/Rantax-Shavesh/cachonomics/pull/5) (later + `eb4be84` reject non-finite gates/negative prices) | 92 tests OK, mypy strict OK, ruff OK | done |
+| Wave 2 | auditor (inline, subagents quota-limited) | Auditing the PR #5 diff | one real defect: 1h TTL carry-forward never expired (stale write misclassified gaps as `invalidated` instead of `expired`); action.yml, merge fingerprint, fingerprint keying, docs OK | done |
+| Wave 3 | PR #5 fixer (inline, main session) | Bound 1h TTL carry-forward to one hour after the write on `auto/fix-core` (`dd3e0c1`) | 93 tests OK, mypy strict OK, ruff OK; stale-write probe now reports `expired` | done |
+| Wave 2 | auditor (inline, subagents quota-limited) | Re-auditing hardened PR #3 | PASS - sanitizer holds against hostile inputs (OSC/DCS/CSI/two-char ESC, bidi/format chars, U+2028/29/NEL, table-cell pipes/brackets/links); 91 tests OK | done |
+| Wave 2 | auditor (inline, subagents quota-limited) | Re-auditing hardened PR #4 | found zstd stream not incrementally decoded (multi-byte UTF-8 split across chunks mangled) + dead code | done |
+| Wave 3 | PR #4 fixer (inline, main session) | Closed all 8 PR #4 findings on `auto/fix-sources` (`b6cc4c1`), then incremental zstd UTF-8 decode + test on `ca5fa74` | 103 tests OK, mypy strict OK, ruff OK | done |
 
 ## Summary
 
 Wave 1 shipped two PRs (CLI features, docs) and a stateless audit that found 15 real defects
-outside the test suite. Wave 2 audited PRs #1–#5; PR #1 and #2 passed, PR #3 and #4 failed and were
-hardened (PR #4's 8 findings are closed at `b6cc4c1`, 102 tests green). PR #3's re-audit and PR #5's
-first audit are blocked on the subagent free-usage limit and must run inline or once quota is restored.
-All PRs #1–#5 remain open and unmerged for morning review. The scheduled OpenCode automations
-(engagement tracker every 3h, nightly maintenance 03:00 IST, morning digest 07:30 IST) keep working
-independently of this loop.
+outside the test suite. All five PRs have now been audited inline (fresh subagents were unavailable:
+free usage limit). PR #3 passes its re-audit; PR #5 had one real defect (1h TTL carry-forward never
+expired), now fixed at `dd3e0c1`; PR #4's 8 findings are closed at `b6cc4c1` plus an incremental
+zstd UTF-8 decode fix at `ca5fa74`. Suites: PR #3 91, PR #4 103, PR #5 93 tests green; mypy and ruff
+clean everywhere. All PRs #1–#5 remain open and unmerged for morning review. The scheduled OpenCode
+automations (engagement tracker every 3h, nightly maintenance 03:00 IST, morning digest 07:30 IST)
+keep working independently of this loop.
