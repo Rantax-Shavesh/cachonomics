@@ -39,7 +39,8 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help=(
             "transcript files or directories "
-            "(default: ~/.claude/projects; '-' reads Claude or Codex JSONL from stdin)"
+            "(default: ~/.claude/projects; '-' reads Claude or Codex JSONL from stdin, "
+            "detected from the first 100 JSON records)"
         ),
     )
     output = report.add_mutually_exclusive_group()
@@ -130,7 +131,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("cachonomics: no requests found in the given paths.", file=sys.stderr)
         if skipped:
             print(
-                f"cachonomics: skipped {skipped} file(s) that no source adapter recognized.",
+                f"cachonomics: skipped {skipped} file(s) with no recognizable requests.",
                 file=sys.stderr,
             )
         return 1
@@ -149,7 +150,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(text.render(report, color=color, top=args.top))
     if skipped:
         print(
-            f"cachonomics: note: skipped {skipped} file(s) that no source adapter recognized.",
+            f"cachonomics: note: skipped {skipped} file(s) with no recognizable requests.",
             file=sys.stderr,
         )
     if args.fail_over_budget is not None and report.cost > args.fail_over_budget:
@@ -195,6 +196,9 @@ def _collect(paths: Sequence[Path]) -> tuple[list[Session], int, list[str]]:
                 skipped += 1
                 continue
             _, parsed = loaded
+            if not any(session.requests for session in parsed):
+                skipped += 1
+                continue
             sessions.extend(parsed)
     return _merge_sessions(sessions), skipped, errors
 

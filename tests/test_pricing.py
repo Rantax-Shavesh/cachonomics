@@ -97,6 +97,19 @@ class PricingTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Pricing.from_file(path)
 
+    def test_override_rejects_non_finite_values(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prices.json"
+            path.write_text(json.dumps({"sonnet": {"input": float("inf")}}))
+            with self.assertRaises(ValueError):
+                Pricing.from_file(path)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prices2.json"
+            path.write_text(json.dumps({"sonnet": {"input": float("nan")}}))
+            with self.assertRaises(ValueError):
+                Pricing.from_file(path)
+
 
 if __name__ == "__main__":
     unittest.main()

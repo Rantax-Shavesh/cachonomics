@@ -16,7 +16,6 @@ structure fall back to linear, file-order analysis.
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Iterable
 from dataclasses import replace
@@ -24,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from cachonomics.model import Request, Session, Usage, parse_iso_utc, sort_requests
+from cachonomics.sources.json_lines import load_dict
 
 NAME = "claude-code"
 
@@ -44,13 +44,8 @@ def matches(path: Path) -> bool:
                 line = raw.strip()
                 if not line:
                     continue
-                try:
-                    obj: Any = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if not isinstance(obj, dict):
-                    continue
-                if _looks_like_entry(obj):
+                obj = load_dict(line)
+                if obj is not None and _looks_like_entry(obj):
                     return True
     except OSError:
         return False
@@ -61,12 +56,20 @@ def _looks_like_entry(obj: dict[str, Any]) -> bool:
     """True for a line that is specific enough to be a Claude Code entry.
 
     A bare ``message`` object is common in unrelated JSONL, so it only counts
-    when it carries ``usage``; otherwise the line needs a structural marker.
+    when it carries ``usage``; a ``uuid`` alone is too generic, so it only
+    counts alongside a structural parent or sidechain marker; otherwise the
+    line needs a session or type marker.
     """
     message = obj.get("message")
     if isinstance(message, dict) and isinstance(message.get("usage"), dict):
         return True
-    return "sessionId" in obj or "uuid" in obj or obj.get("type") in _SESSION_MARKERS
+    if isinstance(obj.get("sessionId"), str) or isinstance(obj.get("session_id"), str):
+        return True
+    if obj.get("type") in _SESSION_MARKERS:
+        return True
+    return isinstance(obj.get("uuid"), str) and any(
+        key in obj for key in ("parentUuid", "isSidechain")
+    )
 
 
 def parse_file(path: Path) -> list[Session]:
@@ -90,9 +93,10 @@ def parse_lines(lines: Iterable[str], origin: str = "<stdin>") -> list[Session]:
     seen: dict[str, int] = {}
 
     for raw in lines:
-        if not raw.strip():
+        line = raw.lstrip("\ufeff").strip()
+        if not line:
             continue
-        obj = _load(raw)
+        obj = load_dict(line)
         if obj is None:
             continue
         raw_uuid = obj.get("uuid")
@@ -162,15 +166,48 @@ def _resolve_chains(
     prev_memo: dict[str, str | None] = {}
     stream_memo: dict[str, str] = {}
     tool_memo: dict[str, str | None] = {}
+    acyclic_memo: dict[str, bool] = {}
     for index, request in enumerate(requests):
         uuid = request.request_id
         if uuid is None or uuid not in parents:
             continue
-        prev_id = _nearest_request(uuid, parents, request_uuids, prev_memo)
+        if _chain_is_acyclic(uuid, parents, acyclic_memo):
+            prev_id = _nearest_request(uuid, parents, request_uuids, prev_memo)
+        else:
+            # A cyclic parent chain never reaches a root - do not let any
+            # request point at its own chain.
+            prev_id = None
         stream = _stream_of(uuid, parents, sidechain, stream_memo)
         parent = parents.get(uuid)
         tool = _nearest_tool(parent, parents, tools, tool_memo) if parent else None
         requests[index] = replace(request, prev_id=prev_id, stream=stream, tool_before=tool)
+
+
+def _chain_is_acyclic(
+    uuid: str,
+    parents: dict[str, str | None],
+    memo: dict[str, bool],
+) -> bool:
+    """True when walking parentUuid from uuid reaches a root node."""
+    if uuid in memo:
+        return memo[uuid]
+    trail: list[str] = []
+    seen: set[str] = set()
+    cur: str | None = uuid
+    result = True
+    while cur is not None:
+        if cur in memo:
+            result = memo[cur]
+            break
+        if cur in seen:
+            result = False
+            break
+        seen.add(cur)
+        trail.append(cur)
+        cur = parents.get(cur)
+    for item in trail:
+        memo[item] = result
+    return result
 
 
 def _nearest_request(
@@ -180,7 +217,7 @@ def _nearest_request(
     memo: dict[str, str | None],
 ) -> str | None:
     trail: list[str] = []
-    seen: set[str] = set()
+    seen: set[str] = {uuid}
     cur = parents.get(uuid)
     found: str | None = None
     while cur is not None and cur not in seen:
@@ -330,9 +367,3 @@ def _last_tool(content: object) -> str | None:
     return name
 
 
-def _load(raw: str) -> dict[str, Any] | None:
-    try:
-        obj: Any = json.loads(raw)
-    except json.JSONDecodeError:
-        return None
-    return obj if isinstance(obj, dict) else None

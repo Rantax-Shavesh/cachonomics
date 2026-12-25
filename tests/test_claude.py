@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 from cachonomics.analyze import build_report
@@ -217,10 +218,10 @@ class ClaudeAdapterTest(unittest.TestCase):
         calls = 0
         real_loads = json.loads
 
-        def counting(raw: str) -> object:
+        def counting(raw: str, **kwargs: Any) -> object:
             nonlocal calls
             calls += 1
-            return real_loads(raw)
+            return real_loads(raw, **kwargs)
 
         with mock.patch.object(json, "loads", side_effect=counting):
             claude.parse_lines(lines)
@@ -247,7 +248,8 @@ class ClaudeAdapterTest(unittest.TestCase):
     def test_matches_accepts_specific_markers(self) -> None:
         cases = {
             "session": '{"sessionId": "s"}',
-            "uuid": '{"uuid": "u"}',
+            "uuid-with-parent": '{"uuid": "u", "parentUuid": "p"}',
+            "uuid-with-sidechain": '{"uuid": "u", "isSidechain": true}',
             "usage": '{"message": {"usage": {"input_tokens": 1}}}',
             "type": '{"type": "summary"}',
         }
@@ -258,6 +260,38 @@ class ClaudeAdapterTest(unittest.TestCase):
                 with self.subTest(name=name):
                     self.assertTrue(claude.matches(path))
 
+    def test_bare_uuid_is_not_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bare_uuid.jsonl"
+            path.write_text('{"uuid": "u"}\n', encoding="utf-8")
+            self.assertFalse(claude.matches(path))
+
+    def test_huge_digit_token_count_does_not_crash(self) -> None:
+        huge = "9" * 5000
+        line = (
+            '{"uuid":"h1","sessionId":"huge","message":{"id":"h1","model":"m",'
+            f'"usage":{{"input_tokens":{huge},"output_tokens":1}}}}}}'
+        )
+        requests = claude.parse_lines([line])[0].requests
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(requests[0].usage.input_tokens, 10**12)
+
+    def test_bom_mid_file_does_not_lose_line(self) -> None:
+        lines = [
+            _entry("bom", "b1", None, input_tokens=10),
+            "\ufeff" + _entry("bom", "b2", "b1", input_tokens=20),
+            _entry("bom", "b3", "b2", input_tokens=30),
+        ]
+        sessions = claude.parse_lines(lines)
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(len(sessions[0].requests), 3)
+
+    def test_self_parent_prev_id_is_none(self) -> None:
+        lines = [_entry("self", "a", "a", input_tokens=100)]
+        sessions = claude.parse_lines(lines)
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(len(sessions[0].requests), 1)
+        self.assertIsNone(sessions[0].requests[0].prev_id)
 
 
 if __name__ == "__main__":

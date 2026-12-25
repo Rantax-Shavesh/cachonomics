@@ -14,13 +14,12 @@ from the latest ``turn_context`` record.
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Iterable, Iterator
 from pathlib import Path
-from typing import Any
 
 from cachonomics.model import Request, Session, Usage, parse_iso_utc
+from cachonomics.sources.json_lines import load_dict
 
 NAME = "codex"
 
@@ -48,14 +47,11 @@ def matches(path: Path) -> bool:
         for count, raw in enumerate(_iter_lines(path)):
             if count >= 20:
                 break
-            line = raw.strip()
+            line = raw.lstrip("\ufeff").strip()
             if not line:
                 continue
-            try:
-                obj: Any = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(obj, dict) and obj.get("type") in {
+            obj = load_dict(line)
+            if obj is not None and obj.get("type") in {
                 "session_meta",
                 "turn_context",
                 "event_msg",
@@ -77,14 +73,11 @@ def parse_lines(lines: Iterable[str], session_id: str = "<stdin>") -> list[Sessi
     model = "unknown"
     requests: list[Request] = []
     for raw in lines:
-        line = raw.strip()
+        line = raw.lstrip("\ufeff").strip()
         if not line:
             continue
-        try:
-            obj: Any = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(obj, dict):
+        obj = load_dict(line)
+        if obj is None:
             continue
         payload = obj.get("payload")
         if not isinstance(payload, dict):
@@ -122,8 +115,14 @@ def _iter_lines(path: Path) -> Iterator[str]:
             )
         with path.open("rb") as raw:
             reader: Iterable[bytes] = _zstandard.ZstdDecompressor().stream_reader(raw)
+            buffer = ""
             for chunk in reader:
-                yield chunk.decode("utf-8", "replace")
+                buffer += chunk.decode("utf-8", "replace")
+                while "\n" in buffer:
+                    line, buffer = buffer.split("\n", 1)
+                    yield line
+            if buffer:
+                yield buffer
     else:
         with path.open(encoding="utf-8-sig", errors="replace") as handle:
             yield from handle

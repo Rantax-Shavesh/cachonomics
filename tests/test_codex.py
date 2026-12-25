@@ -77,6 +77,24 @@ class CodexAdapterTest(unittest.TestCase):
         self.assertEqual(sessions[0].session_id, "bom1")
         self.assertEqual(len(sessions[0].requests), 1)
 
+    def test_bom_mid_rollout_does_not_lose_line(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bom_mid.jsonl"
+            path.write_text(
+                '{"type":"session_meta","payload":{"session_id":"bm"}}\n'
+                "\ufeff"
+                '{"type":"event_msg","payload":{"type":"token_count","info":'
+                '{"last_token_usage":{"input_tokens":10,"output_tokens":1}}}}\n'
+                '{"type":"event_msg","payload":{"type":"token_count","info":'
+                '{"last_token_usage":{"input_tokens":20,"output_tokens":2}}}}\n',
+                encoding="utf-8",
+            )
+            sessions = codex.parse_file(path)
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(len(sessions[0].requests), 2)
+        self.assertEqual(sessions[0].requests[0].usage.input_tokens, 10)
+        self.assertEqual(sessions[0].requests[1].usage.input_tokens, 20)
+
     def test_non_finite_and_absurd_token_values_are_sanitized(self) -> None:
         rows = [
             {

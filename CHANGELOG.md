@@ -45,6 +45,18 @@ All notable changes to this project are documented here. The format follows
 - Stdin dispatches between Claude and Codex JSONL instead of assuming Claude,
   and an explicitly passed `.jsonl.zst` file reports the `zstandard` install
   hint when the extra is missing.
+- JSONL records with integers longer than Python's 4300-digit limit no longer
+  crash stdin or file parsing (huge integers are bounded to the token clamp),
+  and `NaN`/`Infinity` values in a `--pricing` override are rejected with a
+  clear error instead of producing invalid JSON output.
+- Byte-order marks are stripped per line in both adapters and on stdin, so a
+  mid-file BOM no longer drops a line; `.jsonl.zst` rollouts are decoded line
+  by line across chunk boundaries.
+- Cyclic `parentUuid` chains no longer produce cyclic `prevId` links or
+  spurious cache breaks; a request whose chain has no root gets no `prev_id`.
+- The Claude probe no longer accepts a bare `uuid` key, and files that parse
+  without yielding any request are counted as skipped rather than silently
+  dropped.
 
 ### Changed
 
