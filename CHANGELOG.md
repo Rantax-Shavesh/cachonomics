@@ -33,7 +33,9 @@ All notable changes to this project are documented here. The format follows
   non-ASCII report text cannot crash on a legacy Windows code page.
 - A 1-hour cache write now carries forward along the chain: a request that
   merely reads the 1h cache no longer resets later gaps to the 5-minute TTL and
-  misclassifies them as expired.
+  misclassifies them as expired. The carry-forward is bounded to the 1-hour
+  window after the write; once it closes, later gaps fall back to the
+  5-minute TTL instead of staying 1-hour forever.
 - GitHub Action: the path input is quoted, and the step tolerates exit code 1
   (no data, input error or gate) while still failing on exit code 2.
 - Chain-aware analysis: subagent chains, rewinds and branches are split by their
