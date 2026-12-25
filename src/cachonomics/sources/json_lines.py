@@ -25,6 +25,6 @@ def load_dict(raw: str) -> dict[str, Any] | None:
     """Parse one JSONL record and return the object when it is a dict."""
     try:
         obj: Any = json.loads(raw, parse_int=_parse_int)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, RecursionError):
         return None
     return obj if isinstance(obj, dict) else None

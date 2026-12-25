@@ -121,14 +121,23 @@ def _iter_lines(path: Path) -> Iterator[str]:
                 "(pip install cachonomics[zstd]) or decompress it first"
             )
         with path.open("rb") as raw:
-            reader: Iterable[bytes] = _zstandard.ZstdDecompressor().stream_reader(raw)
+            reader = _zstandard.ZstdDecompressor().stream_reader(raw)
             decoder = codecs.getincrementaldecoder("utf-8")("replace")
             buffer = ""
-            for chunk in reader:
-                buffer += decoder.decode(chunk)
-                while "\n" in buffer:
-                    line, buffer = buffer.split("\n", 1)
-                    yield line
+            try:
+                while True:
+                    chunk = reader.read(65536)
+                    if not chunk:
+                        break
+                    buffer += decoder.decode(chunk)
+                    while "\n" in buffer:
+                        line, buffer = buffer.split("\n", 1)
+                        yield line
+            except Exception as error:
+                zstd_error = getattr(_zstandard, "ZstdError", None)
+                if zstd_error is not None and isinstance(error, zstd_error):
+                    raise ValueError(f"{path}: corrupt zstd data: {error}") from error
+                raise
             buffer += decoder.decode(b"", final=True)
             while "\n" in buffer:
                 line, buffer = buffer.split("\n", 1)

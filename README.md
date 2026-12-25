@@ -119,7 +119,7 @@ Extra cost per break is estimated as `lost_tokens × (input_price − cache_read
 
 ### Malformed numbers
 
-Token counts are clamped to `0..10^12` in every adapter. Non-finite values (`NaN`, `Infinity`) and absurdly large integers become `0` rather than crashing the parser; negative counts become `0`. This keeps a single corrupt line from aborting a whole report.
+Token counts are clamped to `0..10^12` in every adapter. Non-finite values (`NaN`, `Infinity`) become `0`, and integers above `10^12` are clamped to `10^12`, rather than crashing the parser; negative counts become `0`. This keeps a single corrupt line from aborting a whole report.
 
 ## Pricing
 

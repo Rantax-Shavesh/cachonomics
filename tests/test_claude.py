@@ -160,6 +160,7 @@ class ClaudeAdapterTest(unittest.TestCase):
         self.assertEqual(len(sessions[0].requests), 2)
 
     def test_cyclic_chain_through_non_request_nodes_terminates(self) -> None:
+
         lines = [
             _entry("cyc2", "a", "x", input_tokens=100),
             json.dumps({"uuid": "x", "parentUuid": "y", "sessionId": "cyc2"}),
@@ -167,7 +168,7 @@ class ClaudeAdapterTest(unittest.TestCase):
         ]
         sessions = claude.parse_lines(lines)
         self.assertEqual(len(sessions), 1)
-        self.assertIsNone(sessions[0].requests[0].prev_id)
+        self.assertEqual(sessions[0].requests[0].prev_id, claude._CYCLIC_CHAIN_SENTINEL)
 
     def test_non_finite_and_absurd_token_values_are_sanitized(self) -> None:
         lines = [
@@ -286,12 +287,26 @@ class ClaudeAdapterTest(unittest.TestCase):
         self.assertEqual(len(sessions), 1)
         self.assertEqual(len(sessions[0].requests), 3)
 
-    def test_self_parent_prev_id_is_none(self) -> None:
+    def test_self_parent_uses_cyclic_sentinel(self) -> None:
         lines = [_entry("self", "a", "a", input_tokens=100)]
         sessions = claude.parse_lines(lines)
         self.assertEqual(len(sessions), 1)
         self.assertEqual(len(sessions[0].requests), 1)
-        self.assertIsNone(sessions[0].requests[0].prev_id)
+        self.assertEqual(sessions[0].requests[0].prev_id, claude._CYCLIC_CHAIN_SENTINEL)
+
+    def test_fully_cyclic_session_produces_no_breaks(self) -> None:
+        lines = [
+            _entry("cyc", "a", "c", input_tokens=5000, cache_read=5000),
+            _entry("cyc", "b", "a", input_tokens=5000, cache_read=0),
+            _entry("cyc", "c", "b", input_tokens=5000, cache_read=0),
+        ]
+        from cachonomics.analyze import analyze_session
+        from cachonomics.pricing import Pricing
+
+        sessions = claude.parse_lines(lines)
+        for session in sessions:
+            report = analyze_session(session, Pricing())
+            self.assertEqual(report.breaks, [])
 
 
 if __name__ == "__main__":

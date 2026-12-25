@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import unittest
 from datetime import timedelta
+from importlib import import_module
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -13,6 +14,16 @@ from unittest import mock
 from cachonomics.analyze import analyze_session
 from cachonomics.pricing import Price, Pricing
 from cachonomics.sources import claude, codex
+
+
+def _zstd_module() -> Any:
+    try:
+        return import_module("zstandard")
+    except ImportError:
+        return None
+
+
+zstandard: Any = _zstd_module()
 
 FIXTURE = Path(__file__).parent / "fixtures" / "codex_rollout.jsonl"
 CLAUDE_FIXTURE = Path(__file__).parent / "fixtures" / "claude_session.jsonl"
@@ -136,12 +147,18 @@ class CodexAdapterTest(unittest.TestCase):
     def test_zstd_stream_split_multibyte_utf8_decodes_cleanly(self) -> None:
         class _FakeDecompressor:
             def stream_reader(self, fh: Any) -> Any:
-                data = fh.read()
+                data: bytes = fh.read()
 
                 class _Reader:
-                    def __iter__(self) -> Any:
-                        for i in range(len(data)):
-                            yield data[i : i + 1]
+                    def __init__(self) -> None:
+                        self.pos = 0
+
+                    def read(self, size: int = -1) -> bytes:
+                        if self.pos >= len(data):
+                            return b""
+                        chunk = data[self.pos : self.pos + 1]  # one byte per read
+                        self.pos += len(chunk)
+                        return chunk
 
                 return _Reader()
 
@@ -166,6 +183,33 @@ class CodexAdapterTest(unittest.TestCase):
                 sessions = codex.parse_file(path)
         self.assertEqual(len(sessions), 1)
         self.assertEqual(sessions[0].requests[0].model, "gpt-5-codé")
+
+    @unittest.skipUnless(zstandard is not None, "zstandard not installed")
+    def test_real_zstd_roundtrip(self) -> None:
+        turns = (
+            '{"type":"turn_context","timestamp":"2026-01-01T00:00:00Z",'
+            '"payload":{"model":"gpt-5-codé 🚀"}}\n'
+        )
+        event = (
+            '{"type":"event_msg","timestamp":"2026-01-01T00:00:01Z",'
+            '"payload":{"type":"token_count","info":{"last_token_usage":'
+            '{"input_tokens":10,"output_tokens":1}}}}\n'
+        )
+        blob = zstandard.ZstdCompressor().compress((turns + event).encode("utf-8"))
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rollout.jsonl.zst"
+            path.write_bytes(blob)
+            sessions = codex.parse_file(path)
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(sessions[0].requests[0].model, "gpt-5-codé 🚀")
+
+    @unittest.skipUnless(zstandard is not None, "zstandard not installed")
+    def test_corrupt_zstd_raises_value_error(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rollout.jsonl.zst"
+            path.write_bytes(b"\x28\xb5\x2f\xfd" + b"not-valid-zstd-data")
+            with self.assertRaises(ValueError):
+                codex.parse_file(path)
 
 
 

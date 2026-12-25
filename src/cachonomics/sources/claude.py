@@ -30,6 +30,11 @@ NAME = "claude-code"
 _STRUCTURE_SCAN_LINES = 20
 _SESSION_MARKERS = frozenset({"assistant", "user", "summary", "system"})
 _MAX_TOKEN_COUNT = 10**12
+# Sentinel prev_id for requests whose parent chain is cyclic and never reaches
+# a root. It is truthy so the analyzer treats the stream as chain-linked
+# (never falling back to comparing unrelated requests in order) and resolves
+# to no request, so no break is charged to them. It is never rendered.
+_CYCLIC_CHAIN_SENTINEL = "<cyclic-chain>"
 
 
 def matches(path: Path) -> bool:
@@ -41,7 +46,7 @@ def matches(path: Path) -> bool:
             for count, raw in enumerate(handle):
                 if count >= _STRUCTURE_SCAN_LINES:
                     break
-                line = raw.strip()
+                line = raw.lstrip("\ufeff").strip()
                 if not line:
                     continue
                 obj = load_dict(line)
@@ -174,9 +179,9 @@ def _resolve_chains(
         if _chain_is_acyclic(uuid, parents, acyclic_memo):
             prev_id = _nearest_request(uuid, parents, request_uuids, prev_memo)
         else:
-            # A cyclic parent chain never reaches a root - do not let any
-            # request point at its own chain.
-            prev_id = None
+            # A cyclic parent chain never reaches a root; mark it so the
+            # analyzer does not fall back to comparing unrelated requests.
+            prev_id = _CYCLIC_CHAIN_SENTINEL
         stream = _stream_of(uuid, parents, sidechain, stream_memo)
         parent = parents.get(uuid)
         tool = _nearest_tool(parent, parents, tools, tool_memo) if parent else None

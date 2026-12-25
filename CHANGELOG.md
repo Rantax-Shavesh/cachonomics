@@ -54,8 +54,15 @@ All notable changes to this project are documented here. The format follows
 - Byte-order marks are stripped per line in both adapters and on stdin, so a
   mid-file BOM no longer drops a line; `.jsonl.zst` rollouts are decoded line
   by line across chunk boundaries.
-- Cyclic `parentUuid` chains no longer produce cyclic `prevId` links or
-  spurious cache breaks; a request whose chain has no root gets no `prev_id`.
+- Cyclic `parentUuid` chains no longer produce cyclic `prev_id` links or
+  spurious cache breaks; a request whose chain has no root is marked with an
+  internal `prev_id` sentinel, so all-cyclic transcripts no longer fall back to
+  comparing unrelated requests in order.
+- Deeply nested JSON (thousands of brackets) no longer crashes the parser with
+  an uncaught `RecursionError`.
+- Pricing overrides reject `400+`-digit integer literals (and `null`, booleans,
+  negative and non-finite values) with a clear `ValueError` naming the file and
+  field instead of crashing with `OverflowError`/`TypeError`.
 - The Claude probe no longer accepts a bare `uuid` key, and files that parse
   without yielding any request are counted as skipped rather than silently
   dropped.

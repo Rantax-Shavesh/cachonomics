@@ -129,14 +129,45 @@ class Pricing:
                 )
             merged: dict[str, float] = {}
             for name in valid:
-                value = float(
-                    override.get(name, getattr(base, name) if base else 0.0)
-                )
-                if not math.isfinite(value):
-                    raise ValueError(
-                        f"{path}: price for {fragment!r} has non-finite {name} "
-                        f"({override.get(name)!r}); use a finite number"
-                    )
-                merged[name] = value
+                if name in override:
+                    merged[name] = _price_value(path, fragment, name, override[name])
+                elif base is not None:
+                    merged[name] = getattr(base, name)
+                else:  # pragma: no cover - rejected as missing above
+                    merged[name] = 0.0
             prices[fragment] = Price(**merged)
         return cls(prices)
+def _short_repr(value: object, limit: int = 80) -> str:
+    text = repr(value)
+    return text if len(text) <= limit else text[:limit] + "..."
+
+
+def _price_value(path: Path, fragment: str, name: str, value: object) -> float:
+    """Validate one override value and return it as a finite float.
+
+    Raises:
+        ValueError: If ``value`` is not a finite, non-negative JSON number.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(
+            f"{path}: price for {fragment!r} field {name!r} must be a number, "
+            f"got {_short_repr(value)}"
+        )
+    try:
+        number = float(value)
+    except OverflowError as error:
+        raise ValueError(
+            f"{path}: price for {fragment!r} field {name!r} is too large, "
+            f"got {_short_repr(value)}"
+        ) from error
+    if not math.isfinite(number):
+        raise ValueError(
+            f"{path}: price for {fragment!r} field {name!r} must be finite, "
+            f"got {_short_repr(value)}"
+        )
+    if number < 0:
+        raise ValueError(
+            f"{path}: price for {fragment!r} field {name!r} must be zero or greater, "
+            f"got {number}"
+        )
+    return number

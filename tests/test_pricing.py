@@ -110,6 +110,28 @@ class PricingTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Pricing.from_file(path)
 
+    def test_override_rejects_huge_int_literal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prices.json"
+            path.write_text('{"sonnet": {"input": ' + "9" * 400 + "}}", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                Pricing.from_file(path)
+
+    def test_override_rejects_negative_values(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prices.json"
+            path.write_text(json.dumps({"sonnet": {"input": -1}}))
+            with self.assertRaises(ValueError):
+                Pricing.from_file(path)
+
+    def test_override_rejects_null_and_bool(self) -> None:
+        for bad in ("null", "true"):
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "prices.json"
+                path.write_text(f'{{"sonnet": {{"input": {bad}}}}}', encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    Pricing.from_file(path)
+
 
 if __name__ == "__main__":
     unittest.main()
