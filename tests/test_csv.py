@@ -80,6 +80,26 @@ class CsvAdapterTest(unittest.TestCase):
         self.assertEqual(usage.input_tokens, 0)
         self.assertEqual(usage.output_tokens, 10)
 
+    def test_non_finite_and_absurd_values_are_sanitized(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad.csv"
+            path.write_text(
+                "input_tokens,output_tokens,cache_read,cache_write\n"
+                "Infinity,NaN,1e400,7\n"
+                "1e15,-5,10,0\n",
+                encoding="utf-8",
+            )
+            requests = csv_source.parse_file(path)[0].requests
+        first, second = requests[0].usage, requests[1].usage
+        self.assertEqual(first.input_tokens, 0)
+        self.assertEqual(first.output_tokens, 0)
+        self.assertEqual(first.cache_read, 0)
+        self.assertEqual(first.cache_write_5m, 7)
+        self.assertEqual(second.input_tokens, 10**12)
+        self.assertEqual(second.output_tokens, 0)
+        self.assertEqual(second.cache_read, 10)
+
+
 
 if __name__ == "__main__":
     unittest.main()

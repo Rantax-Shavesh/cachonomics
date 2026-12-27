@@ -11,8 +11,10 @@ from pathlib import Path
 from unittest import mock
 
 from cachonomics.cli import main
+from cachonomics.sources import codex
 
 FIXTURE = Path(__file__).parent / "fixtures" / "claude_session.jsonl"
+CODEX_FIXTURE = Path(__file__).parent / "fixtures" / "codex_rollout.jsonl"
 
 
 def _run(argv: list[str]) -> tuple[int, str, str]:
@@ -76,6 +78,45 @@ class CliTest(unittest.TestCase):
             code, out, _ = _run(["report", "-", "--json"])
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out)["totals"]["requests"], 6)
+
+    def test_stdin_dispatches_codex_rollout(self) -> None:
+        content = CODEX_FIXTURE.read_text(encoding="utf-8")
+        with mock.patch("sys.stdin", io.StringIO(content)):
+            code, out, _ = _run(["report", "-", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["totals"]["requests"], 4)
+
+    def test_stdin_dispatches_codex_past_peek_cap(self) -> None:
+        content = CODEX_FIXTURE.read_text(encoding="utf-8")
+        junk = "\n".join('{"junk": true}' for _ in range(25)) + "\n"
+        with mock.patch("sys.stdin", io.StringIO(junk + content)):
+            code, out, _ = _run(["report", "-", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["totals"]["requests"], 4)
+
+    def test_stdin_bom_does_not_lose_first_line(self) -> None:
+        content = "\ufeff" + FIXTURE.read_text(encoding="utf-8")
+        with mock.patch("sys.stdin", io.StringIO(content)):
+            code, out, _ = _run(["report", "-", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["totals"]["requests"], 6)
+
+    def test_zero_request_file_is_counted_as_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "empty.jsonl"
+            path.write_text('{"type":"summary","sessionId":"s1"}\n', encoding="utf-8")
+            code, out, err = _run(["report", str(FIXTURE), str(path), "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["totals"]["requests"], 6)
+        self.assertIn("skipped 1 file", err)
+
+    def test_explicit_zst_file_without_zstd_reports_hint(self) -> None:
+        with mock.patch.object(codex, "_zstandard", None), tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rollout.jsonl.zst"
+            path.write_bytes(b"\x28\xb5\x2f\xfd\x00")
+            code, _, err = _run(["report", str(path)])
+        self.assertEqual(code, 1)
+        self.assertIn("pip install cachonomics[zstd]", err)
 
     def test_duplicate_sessions_across_files_are_merged(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
