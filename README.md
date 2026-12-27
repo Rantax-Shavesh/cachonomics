@@ -90,9 +90,14 @@ cachonomics report --pricing examples/pricing.json
 
 # CI gate: exit 1 when the estimated cost passes a budget
 cachonomics report --fail-over-budget 5
+
+# CI gate: exit 1 when cache breaks wasted more than this
+cachonomics report --fail-over-waste 1
 ```
 
-Exit codes: `0` success, `1` no data, an input error or a failed `--fail-over-budget` gate (a report still prints when some files parsed), `2` bad usage. `--since` assumes UTC when the value has no timezone, matching the timestamps in the report.
+Exit codes: `0` success, `1` no data, an input error or a failed `--fail-over-budget` / `--fail-over-waste` gate (a report still prints when some files parsed), `2` bad usage.
+
+`--since` filters requests before break detection: requests without a timestamp are dropped, and the first request at or after the cutoff has no predecessor, so a break that straddles the boundary is not reported and later causes can change. A value without a timezone is assumed UTC, matching the timestamps in the report.
 
 **Stdin detection:** when `PATH` is `-`, cachonomics scans the first 100 JSON records (up to 10,000 raw lines, skipping blanks and broken lines) for a Codex rollout marker (`session_meta`, `turn_context` or `event_msg`). Lines without such a marker are parsed as Claude Code JSONL. If a Codex marker appears after the peek limit, pass the file directly instead of piping it.
 
@@ -141,7 +146,11 @@ GitHub Action (adds the Markdown report to the job summary):
 - uses: Rantax-Shavesh/cachonomics@v0.1.0
   with:
     path: transcripts/
+    # optional CI gate, passed through to `cachonomics report`
+    args: --fail-over-waste 1
 ```
+
+The action step tolerates exit code `1` (no data, an input error, or a gate) so the summary still lands, and fails the job on exit code `2` (bad usage).
 
 pre-commit:
 
@@ -151,6 +160,8 @@ pre-commit:
   hooks:
     - id: cachonomics
 ```
+
+The hook reports - it does not gate on cost by default. Add `args: [--fail-over-waste, "1"]` (or `--fail-over-budget`) to make it fail the commit.
 
 Bump the tag as you release new versions.
 

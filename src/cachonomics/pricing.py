@@ -25,6 +25,11 @@ from pathlib import Path
 
 from cachonomics.model import Usage
 
+#: Token counters above this are clamped before cost math. A transcript with a
+#: corrupted (or hostile) count would otherwise overflow when multiplied by a
+#: float price.
+MAX_TOKEN_COUNT = 10**12
+
 
 @dataclass(frozen=True, slots=True)
 class Price:
@@ -49,11 +54,6 @@ DEFAULT_PRICES: dict[str, Price] = {
         input=1.0, output=5.0, cache_read=0.1, cache_write_5m=1.25, cache_write_1h=2.0
     ),
 }
-
-
-def _reject_constant(value: str) -> float:
-    """Reject JSON's NaN/Infinity constants so they never enter the price table."""
-    raise ValueError(f"invalid JSON constant: {value}")
 
 
 class Pricing:
@@ -85,11 +85,11 @@ class Pricing:
         if price is None:
             return None
         return (
-            usage.input_tokens * price.input
-            + usage.cache_read * price.cache_read
-            + usage.cache_write_5m * price.cache_write_5m
-            + usage.cache_write_1h * price.cache_write_1h
-            + usage.output_tokens * price.output
+            _clamp_token_count(usage.input_tokens) * price.input
+            + _clamp_token_count(usage.cache_read) * price.cache_read
+            + _clamp_token_count(usage.cache_write_5m) * price.cache_write_5m
+            + _clamp_token_count(usage.cache_write_1h) * price.cache_write_1h
+            + _clamp_token_count(usage.output_tokens) * price.output
         ) / 1_000_000
 
     @classmethod
@@ -100,9 +100,7 @@ class Pricing:
             FileNotFoundError: If ``path`` does not exist.
             ValueError: If the file is not a JSON object of price objects.
         """
-        raw: object = json.loads(
-            path.read_text(encoding="utf-8"), parse_constant=_reject_constant
-        )
+        raw: object = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(raw, dict):
             raise ValueError(f"{path}: expected a JSON object of model -> price")
         prices = dict(DEFAULT_PRICES)
@@ -137,6 +135,8 @@ class Pricing:
                     merged[name] = 0.0
             prices[fragment] = Price(**merged)
         return cls(prices)
+
+
 def _short_repr(value: object, limit: int = 80) -> str:
     text = repr(value)
     return text if len(text) <= limit else text[:limit] + "..."
@@ -171,3 +171,18 @@ def _price_value(path: Path, fragment: str, name: str, value: object) -> float:
             f"got {number}"
         )
     return number
+
+
+def _clamp_token_count(value: object) -> int:
+    """Clamp one usage counter into ``0..MAX_TOKEN_COUNT``.
+
+    Ints are compared directly (a huge int would overflow a float
+    conversion), floats must be finite first, and anything else counts as 0.
+    """
+    if isinstance(value, bool):
+        return 0
+    if isinstance(value, int):
+        return max(0, min(value, MAX_TOKEN_COUNT))
+    if isinstance(value, float) and math.isfinite(value):
+        return max(0, min(int(value), MAX_TOKEN_COUNT))
+    return 0
