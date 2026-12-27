@@ -32,6 +32,10 @@ All notable changes to this project are documented here. The format follows
   was analyzed.
 - De-duplication keeps the occurrence with the largest usage for a repeated
   message id.
+- `mypy --strict` passes with the optional `zstandard` extra installed: the
+  Codex adapter's import ignore now covers both the installed and missing
+  environments, so contributors following the README do not hit a false
+  `unused-ignore` error.
 - `--top` and `--min-break-tokens` reject negative values; stdin is decoded as
   UTF-8 on Windows; text and Markdown output polish (per-request average only
   over priced requests, unpriced row in Markdown).

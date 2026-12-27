@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable, Iterator
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 from cachonomics.model import Request, Session, Usage, parse_iso_utc
@@ -24,7 +25,12 @@ from cachonomics.model import Request, Session, Usage, parse_iso_utc
 NAME = "codex"
 
 try:  # optional dependency for .jsonl.zst rollouts
-    import zstandard as _zstandard  # type: ignore[import-not-found]
+    # The ignore list covers both environments: zstandard missing
+    # (import-not-found, e.g. CI) and installed (unused-ignore), so
+    # `mypy --strict` passes either way.
+    import zstandard as _zstandard_mod  # type: ignore[import-not-found,unused-ignore]
+
+    _zstandard: ModuleType | None = _zstandard_mod
 except ImportError:  # pragma: no cover - environment dependent
     _zstandard = None
 
