@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import math
 import sys
 from collections.abc import Sequence
 from datetime import datetime, timezone
@@ -11,10 +12,10 @@ from pathlib import Path
 
 from cachonomics import __version__
 from cachonomics.analyze import build_report
-from cachonomics.model import Session, sort_requests
+from cachonomics.model import Request, Session, sort_requests
 from cachonomics.pricing import Pricing
 from cachonomics.render import github, jsondoc, markdown, text
-from cachonomics.sources import claude, load_file
+from cachonomics.sources import codex, load_file, parse_stdin
 
 DEFAULT_CLAUDE_DIR = Path.home() / ".claude" / "projects"
 
@@ -39,7 +40,8 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help=(
             "transcript files or directories "
-            "(default: ~/.claude/projects; '-' reads JSONL from stdin)"
+            "(default: ~/.claude/projects; '-' reads Claude or Codex JSONL from stdin, "
+            "detected from the first 100 JSON records)"
         ),
     )
     output = report.add_mutually_exclusive_group()
@@ -51,10 +53,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="GitHub Actions workflow commands (inline log/PR annotations)",
     )
     report.add_argument(
+        "--quiet",
+        action="store_true",
+        help="text output: print only the totals summary",
+    )
+    report.add_argument(
         "--since",
         type=_parse_since,
         metavar="DATE",
-        help="only requests at or after this ISO date (e.g. 2026-01-31)",
+        help=(
+            "only requests at or after this ISO date (UTC when no timezone); "
+            "drops requests without timestamps and runs before break detection"
+        ),
     )
     report.add_argument(
         "--session",
@@ -96,12 +106,22 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="USD",
         help="exit 1 when the estimated cost exceeds this many US dollars (CI gate)",
     )
+    report.add_argument(
+        "--fail-over-waste",
+        type=_non_negative_float,
+        metavar="USD",
+        help=(
+            "exit 1 when the estimated cost wasted on cache breaks exceeds "
+            "this many US dollars (CI gate)"
+        ),
+    )
     report.add_argument("--no-color", action="store_true", help="disable ANSI colors")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI and return the process exit code."""
+    _configure_output()
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command != "report":
@@ -135,7 +155,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("cachonomics: no requests found in the given paths.", file=sys.stderr)
         if skipped:
             print(
-                f"cachonomics: skipped {skipped} file(s) that no source adapter recognized.",
+                f"cachonomics: skipped {skipped} file(s) with no recognizable requests.",
                 file=sys.stderr,
             )
         return 1
@@ -153,10 +173,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(github.render(report, top=args.top))
     else:
         color = False if args.no_color else None
-        print(text.render(report, color=color, top=args.top))
+        print(text.render(report, color=color, top=args.top, quiet=args.quiet))
     if skipped:
         print(
-            f"cachonomics: note: skipped {skipped} file(s) that no source adapter recognized.",
+            f"cachonomics: note: skipped {skipped} file(s) with no recognizable requests.",
             file=sys.stderr,
         )
     if args.fail_over_budget is not None and report.cost > args.fail_over_budget:
@@ -164,6 +184,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(
             f"cachonomics: estimated cost ${report.cost:.2f}{scope} exceeds the budget "
             f"of ${args.fail_over_budget:.2f}",
+            file=sys.stderr,
+        )
+        return 1
+    if args.fail_over_waste is not None and report.wasted_cost > args.fail_over_waste:
+        scope = " (priced requests only)" if report.unknown_cost_requests else ""
+        print(
+            f"cachonomics: estimated waste ${report.wasted_cost:.2f}{scope} "
+            f"from cache breaks exceeds the limit of ${args.fail_over_waste:.2f}",
             file=sys.stderr,
         )
         return 1
@@ -177,12 +205,21 @@ def _collect(paths: Sequence[Path]) -> tuple[list[Session], int, list[str]]:
     for path in paths:
         if str(path) == "-":
             _force_utf8(sys.stdin)
-            sessions.extend(claude.parse_lines(sys.stdin))
+            sessions.extend(parse_stdin(sys.stdin))
             continue
         if not path.exists():
             errors.append(f"{path}: not found")
             continue
-        files = [path] if path.is_file() else _discover(path)
+        if path.is_file():
+            if path.name.lower().endswith(".jsonl.zst") and not codex.zstd_available():
+                errors.append(
+                    f"{path}: zstd-compressed rollout: install the optional 'zstandard' "
+                    "package (pip install cachonomics[zstd]) or decompress it first"
+                )
+                continue
+            files = [path]
+        else:
+            files = _discover(path)
         for file in files:
             try:
                 loaded = load_file(file)
@@ -193,16 +230,26 @@ def _collect(paths: Sequence[Path]) -> tuple[list[Session], int, list[str]]:
                 skipped += 1
                 continue
             _, parsed = loaded
+            if not any(session.requests for session in parsed):
+                skipped += 1
+                continue
             sessions.extend(parsed)
     return _merge_sessions(sessions), skipped, errors
 
 
 def _merge_sessions(sessions: list[Session]) -> list[Session]:
-    """Merge streams repeated across files (backups, copies) by message id."""
-    merged: dict[tuple[str, str], Session] = {}
-    order: list[tuple[str, str]] = []
+    """Merge streams repeated across files (backups, copies).
+
+    Sessions are keyed by source, id and stream: the same id from two
+    different adapters is not the same conversation. Requests are matched by
+    message id, or by a timestamp+usage fingerprint when the adapter has no
+    message id, so copied Codex rollouts or CSV exports collapse instead of
+    double counting.
+    """
+    merged: dict[tuple[str, str, str], Session] = {}
+    order: list[tuple[str, str, str]] = []
     for session in sessions:
-        key = (session.session_id, session.stream)
+        key = (session.source, session.session_id, session.stream)
         target = merged.get(key)
         if target is None:
             merged[key] = Session(
@@ -213,13 +260,48 @@ def _merge_sessions(sessions: list[Session]) -> list[Session]:
             )
             order.append(key)
             continue
-        seen = {request.message_id for request in target.requests if request.message_id}
+        seen = {_request_key(request) for request in target.requests}
         for request in session.requests:
-            if request.message_id is not None and request.message_id in seen:
+            fingerprint = _request_key(request)
+            if fingerprint in seen:
                 continue
+            seen.add(fingerprint)
             target.requests.append(request)
         target.requests = sort_requests(target.requests)
     return [merged[key] for key in order]
+
+
+def _request_key(request: Request) -> tuple[object, ...]:
+    """Identity of a request for duplicate detection across copied files."""
+    if request.message_id is not None:
+        return ("id", request.message_id)
+    usage = request.usage
+    ts = request.ts.timestamp() if request.ts is not None else None
+    return (
+        "fingerprint",
+        ts,
+        request.model,
+        usage.input_tokens,
+        usage.cache_read,
+        usage.cache_write_5m,
+        usage.cache_write_1h,
+        usage.output_tokens,
+    )
+
+
+def _configure_output() -> None:
+    """Make stdout/stderr survive text the console encoding cannot represent.
+
+    Redirected streams on Windows often default to a legacy code page such as
+    cp1252; a non-ASCII session id or sparkline would otherwise abort the
+    report with UnicodeEncodeError. The encoding is kept, only undecodable
+    characters are replaced.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            with contextlib.suppress(OSError, ValueError):
+                reconfigure(errors="replace")
 
 
 def _force_utf8(stream: object) -> None:
@@ -289,6 +371,8 @@ def _non_negative_float(value: str) -> float:
         number = float(value)
     except ValueError as error:
         raise argparse.ArgumentTypeError(f"invalid number {value!r}") from error
+    if not math.isfinite(number):
+        raise argparse.ArgumentTypeError("must be a finite number")
     if number < 0:
         raise argparse.ArgumentTypeError("must be zero or greater")
     return number
@@ -302,6 +386,8 @@ def _parse_ttl(value: str) -> float:
         raise argparse.ArgumentTypeError(
             f"invalid TTL {value!r}; use seconds, e.g. 300"
         ) from error
+    if not math.isfinite(seconds):
+        raise argparse.ArgumentTypeError("TTL must be a finite number")
     if seconds <= 0:
         raise argparse.ArgumentTypeError("TTL must be positive")
     return seconds

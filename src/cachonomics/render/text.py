@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 from collections.abc import Callable
 
@@ -15,11 +16,27 @@ from cachonomics.analyze import (
     SessionReport,
     recommendations,
 )
+from cachonomics.render.sanitize import sanitize as sanitize
 
 BLOCKS = "\u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588"
 ASCII_BLOCKS = "_.-=+*#"
 
+# Fallback width when the terminal size is unknown (piped output, CI logs).
+DEFAULT_WIDTH = 80
+# Below this width the side-by-side tokens/cost block no longer fits and is
+# stacked into two blocks instead.
+STACKED_STATS_WIDTH = 52
+# Below this width the break table loses its "after" column and the session id
+# column is tightened further.
+TINY_BREAKS_WIDTH = 48
+
 Colorizer = Callable[[str], str]
+
+
+def detect_width(default: int = DEFAULT_WIDTH) -> int:
+    """Terminal width in columns, honoring $COLUMNS like shutil.get_terminal_size."""
+    columns = shutil.get_terminal_size((default, 24)).columns
+    return columns if columns > 0 else default
 
 
 def format_tokens(count: int) -> str:
@@ -96,13 +113,30 @@ class Style:
         return self._wrap("36", text)
 
 
-def render(report: Report, *, color: bool | None = None, top: int = 10) -> str:
-    """Render the full terminal report."""
+def render(
+    report: Report,
+    *,
+    color: bool | None = None,
+    top: int = 10,
+    quiet: bool = False,
+    width: int | None = None,
+) -> str:
+    """Render the full terminal report, laid out to fit the terminal width.
+
+    With ``quiet``, only the totals summary (tokens and cost metrics) is
+    rendered.
+    """
     if color is None:
         color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+    if width is None:
+        width = detect_width()
     style = Style(color)
     unicode_ok = _unicode_ok()
     dot = " \u00b7 " if unicode_ok else " | "
+
+    totals = _totals_block(report, style, width)
+    if quiet:
+        return "\n".join(totals)
 
     lines: list[str] = []
     lines.append(
@@ -112,7 +146,63 @@ def render(report: Report, *, color: bool | None = None, top: int = 10) -> str:
         )
     )
     lines.append("")
+    lines.extend(totals)
+    lines.append("")
 
+    lines.append(style.bold("sessions"))
+    session_rows: list[list[str]] = [["id", "reqs", "hit", "cost", "breaks", "cache reuse"]]
+    for session in report.sessions:
+        session_rows.append(_session_row(session, unicode_ok, _id_width(width)))
+    session_rows, hit_colors = _fit_sparkline(session_rows, width, style)
+    aligns = "llllll" if len(session_rows[0]) == 6 else "lllll"
+    for line in _table(session_rows, aligns, hit_colors, style):
+        lines.append("  " + line)
+    lines.append("")
+
+    breaks = report.breaks
+    if breaks:
+        lines.append(style.bold("cache breaks") + style.dim(f"  (top {min(top, len(breaks))})"))
+        headers = ["when", "session", "gap", "lost", "extra", "cause", "after"]
+        break_colors: list[Colorizer | None] = [
+            style.dim,
+            None,
+            None,
+            None,
+            style.yellow,
+            _cause_colorizer(style),
+            None,
+        ]
+        if width < TINY_BREAKS_WIDTH:
+            # Too narrow for the "after" column; drop it rather than wrap.
+            headers = headers[:6]
+            break_colors = break_colors[:6]
+        # Compact timestamps on tiny terminals; the year is rarely actionable.
+        date_format = "%Y-%m-%d %H:%M" if width >= TINY_BREAKS_WIDTH else "%m-%d %H:%M"
+        break_rows: list[list[str]] = [headers]
+        for brk in breaks[:top]:
+            row = [
+                brk.ts.strftime(date_format) if brk.ts else "?",
+                _short(sanitize(brk.session), _break_session_width(width)),
+                format_duration(brk.gap_seconds),
+                format_tokens(brk.lost_tokens),
+                format_usd(brk.extra_cost),
+                sanitize(brk.cause),
+            ]
+            if width >= TINY_BREAKS_WIDTH:
+                row.append(sanitize(brk.tool_before or "-"))
+            break_rows.append(row)
+        for line in _table(break_rows, "llrrrll"[: len(headers)], break_colors, style):
+            lines.append("  " + line)
+        lines.append("")
+
+    lines.append(style.bold("tips"))
+    for tip in recommendations(report):
+        lines.append("  - " + sanitize(tip))
+    return "\n".join(lines)
+
+
+def _totals_block(report: Report, style: Style, width: int) -> list[str]:
+    """The compact tokens and cost summary, laid out to fit ``width``."""
     token_rows = [
         ("prompt", format_tokens(report.prompt_tokens)),
         ("cache read", format_tokens(report.cache_read)),
@@ -130,70 +220,78 @@ def render(report: Report, *, color: bool | None = None, top: int = 10) -> str:
     priced = report.requests - report.unknown_cost_requests
     if priced:
         cost_rows.append(("avg/req", format_usd(report.cost / priced)))
-    lines.append(style.bold("tokens") + " " * 13 + style.bold("cost"))
-    for index in range(max(len(token_rows), len(cost_rows))):
-        left = token_rows[index] if index < len(token_rows) else ("", "")
-        right = cost_rows[index] if index < len(cost_rows) else ("", "")
-        lines.append(
-            f"  {left[0]:<12}{left[1]:>8}     {right[0]:<10}{right[1]}"
-        )
-    lines.append("")
-
-    lines.append(style.bold("sessions"))
-    session_rows: list[list[str]] = [["id", "reqs", "hit", "cost", "breaks", "cache reuse"]]
-    for session in report.sessions:
-        session_rows.append(_session_row(session, unicode_ok))
-    hit_colors: list[Colorizer | None] = [None, None, _hit_colorizer(style), None, None, style.cyan]
-    for line in _table(session_rows, "llllll", hit_colors, style):
-        lines.append("  " + line)
-    lines.append("")
-
-    breaks = report.breaks
-    if breaks:
-        lines.append(style.bold("cache breaks") + style.dim(f"  (top {min(top, len(breaks))})"))
-        headers = ["when", "session", "gap", "lost", "extra", "cause", "after"]
-        break_rows: list[list[str]] = [headers]
-        for brk in breaks[:top]:
-            break_rows.append(
-                [
-                    brk.ts.strftime("%Y-%m-%d %H:%M") if brk.ts else "?",
-                    _short(brk.session, 14),
-                    format_duration(brk.gap_seconds),
-                    format_tokens(brk.lost_tokens),
-                    format_usd(brk.extra_cost),
-                    brk.cause,
-                    brk.tool_before or "-",
-                ]
-            )
-        break_colors: list[Colorizer | None] = [
-            style.dim,
-            None,
-            None,
-            None,
-            style.yellow,
-            _cause_colorizer(style),
-            None,
-        ]
-        for line in _table(break_rows, "llrrrll", break_colors, style):
-            lines.append("  " + line)
+    if width >= STACKED_STATS_WIDTH:
+        lines = [style.bold("tokens") + " " * 13 + style.bold("cost")]
+        for index in range(max(len(token_rows), len(cost_rows))):
+            left = token_rows[index] if index < len(token_rows) else ("", "")
+            right = cost_rows[index] if index < len(cost_rows) else ("", "")
+            lines.append(f"  {left[0]:<12}{left[1]:>8}     {right[0]:<10}{right[1]}")
+    else:
+        # Very narrow terminal: stack the two stat blocks instead of side-by-side.
+        lines = [style.bold("tokens")]
+        for label, value in token_rows:
+            lines.append(f"  {label:<12}{value:>8}")
         lines.append("")
+        lines.append(style.bold("cost"))
+        for label, value in cost_rows:
+            lines.append(f"  {label:<12}{value:>8}")
+    return lines
 
-    lines.append(style.bold("tips"))
-    for tip in recommendations(report):
-        lines.append("  - " + tip)
-    return "\n".join(lines)
 
-
-def _session_row(session: SessionReport, unicode_ok: bool) -> list[str]:
+def _session_row(session: SessionReport, unicode_ok: bool, id_width: int) -> list[str]:
     series = session.hit_series()[-40:]
     return [
-        _short(session.session.display_id, 26),
+        _short(sanitize(session.session.display_id), id_width),
         str(session.requests),
         f"{session.hit_ratio:.0%}",
         format_usd(session.cost),
         str(len(session.breaks)),
         sparkline(series, unicode_ok),
     ]
+
+
+def _id_width(width: int) -> int:
+    """Session id column width, tightened on narrow terminals."""
+    if width >= 80:
+        return 26
+    if width >= 48:
+        return 12
+    return 6
+
+
+def _break_session_width(width: int) -> int:
+    """Session column width in the break table, tightened on narrow terminals."""
+    if width >= 80:
+        return 14
+    if width >= TINY_BREAKS_WIDTH:
+        return 8
+    return 5
+
+
+def _fit_sparkline(
+    rows: list[list[str]], width: int, style: Style
+) -> tuple[list[list[str]], list[Colorizer | None]]:
+    """Cap the sparkline column to what the terminal width allows.
+
+    Returns the (possibly column-dropped) rows and matching colorizers. The
+    sparkline is dropped entirely when the fixed columns leave no room, so a
+    very narrow terminal never wraps mid-table.
+    """
+    hit_colors: list[Colorizer | None] = [
+        None, None, _hit_colorizer(style), None, None, style.cyan
+    ]
+    if len(rows[0]) < 6:
+        return rows, hit_colors[: len(rows[0])]
+    # Width of everything except the sparkline column: indentation, the other
+    # five columns at their widest cell, and the two-space gaps between them.
+    fixed = 2 + sum(max(len(row[index]) for row in rows) for index in range(5)) + 2 * 5
+    available = width - fixed
+    if available < len(rows[0][5]):
+        # Not even the header fits: drop the column instead of wrapping.
+        return [row[:5] for row in rows], hit_colors[:5]
+    cap = min(available, 40)
+    fitted = [row[:5] + ([row[5][:cap]] if row[5] else []) for row in rows]
+    return fitted, hit_colors
 
 
 def _short(text: str, width: int) -> str:

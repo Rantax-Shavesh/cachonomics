@@ -4,6 +4,26 @@ from __future__ import annotations
 
 from cachonomics import __version__
 from cachonomics.analyze import Report, recommendations
+from cachonomics.render.sanitize import sanitize
+
+# Characters that can break out of a table cell, start raw HTML or open a link.
+_ESCAPED_CHARS = ("\\", "|", "`", "<", ">", "[", "]")
+
+
+def escape(value: str) -> str:
+    """Escape a transcript-derived value for a Markdown table cell or list item.
+
+    Terminal escapes and invisible formatting characters are stripped first.
+    Backslashes, pipes, backticks, angle brackets and square brackets are then
+    backslash-escaped, so raw HTML cannot render, a pipe cannot open a new
+    column and a crafted value cannot become a link or image. Line breaks are
+    collapsed to a single space so a value cannot start a new block such as a
+    heading.
+    """
+    text = sanitize(value)
+    for char in _ESCAPED_CHARS:
+        text = text.replace(char, "\\" + char)
+    return text
 
 
 def render(report: Report, *, top: int = 10) -> str:
@@ -42,7 +62,7 @@ def render(report: Report, *, top: int = 10) -> str:
     )
     for session in report.sessions:
         lines.append(
-            f"| `{session.session.display_id}` | {session.requests} "
+            f"| {escape(session.session.display_id)} | {session.requests} "
             f"| {session.hit_ratio:.0%} | ${session.cost:.2f} "
             f"| {len(session.breaks)} | ${session.wasted_cost:.2f} |"
         )
@@ -63,13 +83,13 @@ def render(report: Report, *, top: int = 10) -> str:
             gap = f"{brk.gap_seconds:.0f}s" if brk.gap_seconds is not None else "?"
             cost = f"${brk.extra_cost:.2f}" if brk.extra_cost is not None else "?"
             lines.append(
-                f"| {when} | `{brk.session}` | {gap} | {brk.lost_tokens:,} "
-                f"| {cost} | {brk.cause} | {brk.tool_before or '-'} |"
+                f"| {when} | {escape(brk.session)} | {gap} | {brk.lost_tokens:,} "
+                f"| {cost} | {escape(brk.cause)} | {escape(brk.tool_before or '-')} |"
             )
         lines.append("")
 
     lines.extend(["## Tips", ""])
     for tip in recommendations(report):
-        lines.append(f"- {tip}")
+        lines.append(f"- {escape(tip)}")
     lines.append("")
     return "\n".join(lines)

@@ -72,6 +72,43 @@ class CsvAdapterTest(unittest.TestCase):
         self.assertEqual(usage.cache_read, 8000)
         self.assertEqual(usage.prompt_tokens, 10000)
 
+    def test_cache_read_aliases(self) -> None:
+        for header in ("cache_read_tokens", "prompt_cache_hit_tokens", "cached_input_tokens"):
+            with self.subTest(header=header), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "aliases.csv"
+                path.write_text(f"{header},output_tokens\n1234,10\n", encoding="utf-8")
+                self.assertTrue(csv_source.matches(path))
+                usage = csv_source.parse_file(path)[0].requests[0].usage
+                self.assertEqual(usage.cache_read, 1234)
+
+    def test_prompt_tokens_with_cached_input_alias(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "openai_aliases.csv"
+            path.write_text(
+                "prompt_tokens,cached_input_tokens,completion_tokens\n10000,8000,50\n",
+                encoding="utf-8",
+            )
+            usage = csv_source.parse_file(path)[0].requests[0].usage
+        self.assertEqual(usage.input_tokens, 2000)
+        self.assertEqual(usage.cache_read, 8000)
+        self.assertEqual(usage.prompt_tokens, 10000)
+
+    def test_alias_only_csv_parses(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "alias_only.csv"
+            path.write_text("cached_input_tokens\n42\n", encoding="utf-8")
+            self.assertTrue(csv_source.matches(path))
+            sessions = csv_source.parse_file(path)
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(sessions[0].requests[0].usage.cache_read, 42)
+
+    def test_cache_read_alias_precedence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "precedence.csv"
+            path.write_text("cached_input_tokens,cache_read\n200,100\n", encoding="utf-8")
+            usage = csv_source.parse_file(path)[0].requests[0].usage
+        self.assertEqual(usage.cache_read, 100)
+
     def test_negative_values_are_clamped(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "bad.csv"
@@ -79,6 +116,26 @@ class CsvAdapterTest(unittest.TestCase):
             usage = csv_source.parse_file(path)[0].requests[0].usage
         self.assertEqual(usage.input_tokens, 0)
         self.assertEqual(usage.output_tokens, 10)
+
+    def test_non_finite_and_absurd_values_are_sanitized(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad.csv"
+            path.write_text(
+                "input_tokens,output_tokens,cache_read,cache_write\n"
+                "Infinity,NaN,1e400,7\n"
+                "1e15,-5,10,0\n",
+                encoding="utf-8",
+            )
+            requests = csv_source.parse_file(path)[0].requests
+        first, second = requests[0].usage, requests[1].usage
+        self.assertEqual(first.input_tokens, 0)
+        self.assertEqual(first.output_tokens, 0)
+        self.assertEqual(first.cache_read, 0)
+        self.assertEqual(first.cache_write_5m, 7)
+        self.assertEqual(second.input_tokens, 10**12)
+        self.assertEqual(second.output_tokens, 0)
+        self.assertEqual(second.cache_read, 10)
+
 
 
 if __name__ == "__main__":

@@ -201,6 +201,11 @@ def analyze_session(
     by_id = {request.request_id: request for request in session.requests if request.request_id}
     chained = any(request.prev_id for request in session.requests)
     previous: Request | None = None
+    # Carry the 1-hour cache window forward, but only while it is still open:
+    # once the write is older than ONE_HOUR_TTL_SECONDS, later gaps fall back
+    # to the default TTL instead of staying 1-hour forever.
+    last_write_1h_ts: datetime | None = None
+    wrote_1h_untimed = False
     for request in session.requests:
         usage = request.usage
         report.prompt_tokens += usage.prompt_tokens
@@ -219,11 +224,9 @@ def analyze_session(
         if predecessor is not None:
             ttl = ttl_seconds
             if ttl is None:
-                ttl = (
-                    ONE_HOUR_TTL_SECONDS
-                    if predecessor.usage.cache_write_1h
-                    else DEFAULT_TTL_SECONDS
-                )
+                ttl = ONE_HOUR_TTL_SECONDS if _within_1h_window(
+                    request.ts, last_write_1h_ts, wrote_1h_untimed
+                ) else DEFAULT_TTL_SECONDS
             brk = _detect_break(
                 predecessor,
                 request,
@@ -236,8 +239,28 @@ def analyze_session(
                 report.breaks.append(brk)
                 if brk.extra_cost is not None:
                     report.wasted_cost += brk.extra_cost
+        if usage.cache_write_1h:
+            # A 1-hour cache write stays valid for the requests after it, even
+            # when they only read from it; carry that TTL forward along the
+            # chain, but only for as long as the 1-hour window is still open.
+            if request.ts is None:
+                wrote_1h_untimed = True
+            else:
+                last_write_1h_ts = request.ts
         previous = request
     return report
+
+
+def _within_1h_window(
+    request_ts: datetime | None,
+    last_write_1h_ts: datetime | None,
+    wrote_1h_untimed: bool,
+) -> bool:
+    """True while the 1-hour cache written earlier may still be live."""
+    if last_write_1h_ts is not None and request_ts is not None:
+        return (request_ts - last_write_1h_ts).total_seconds() <= ONE_HOUR_TTL_SECONDS
+    # Without full timing information, keep the permissive 1-hour reading.
+    return wrote_1h_untimed or last_write_1h_ts is not None
 
 
 def _detect_break(

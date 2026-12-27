@@ -2,14 +2,28 @@
 
 from __future__ import annotations
 
+import json
 import unittest
 from datetime import timedelta
+from importlib import import_module
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
+from unittest import mock
 
 from cachonomics.analyze import analyze_session
 from cachonomics.pricing import Price, Pricing
 from cachonomics.sources import claude, codex
+
+
+def _zstd_module() -> Any:
+    try:
+        return import_module("zstandard")
+    except ImportError:
+        return None
+
+
+zstandard: Any = _zstd_module()
 
 FIXTURE = Path(__file__).parent / "fixtures" / "codex_rollout.jsonl"
 CLAUDE_FIXTURE = Path(__file__).parent / "fixtures" / "claude_session.jsonl"
@@ -61,6 +75,142 @@ class CodexAdapterTest(unittest.TestCase):
                 '{"type":"session_meta","payload":{"session_id":"e"}}\n', encoding="utf-8"
             )
             self.assertEqual(codex.parse_file(path), [])
+
+    def test_bom_prefixed_rollout_parses(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bom.jsonl"
+            path.write_text(
+                "\ufeff"
+                '{"type":"session_meta","payload":{"session_id":"bom1"}}\n'
+                '{"type":"event_msg","payload":{"type":"token_count","info":'
+                '{"last_token_usage":{"input_tokens":10,"output_tokens":1}}}}\n',
+                encoding="utf-8",
+            )
+            sessions = codex.parse_file(path)
+        self.assertEqual(sessions[0].session_id, "bom1")
+        self.assertEqual(len(sessions[0].requests), 1)
+
+    def test_bom_mid_rollout_does_not_lose_line(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bom_mid.jsonl"
+            path.write_text(
+                '{"type":"session_meta","payload":{"session_id":"bm"}}\n'
+                "\ufeff"
+                '{"type":"event_msg","payload":{"type":"token_count","info":'
+                '{"last_token_usage":{"input_tokens":10,"output_tokens":1}}}}\n'
+                '{"type":"event_msg","payload":{"type":"token_count","info":'
+                '{"last_token_usage":{"input_tokens":20,"output_tokens":2}}}}\n',
+                encoding="utf-8",
+            )
+            sessions = codex.parse_file(path)
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(len(sessions[0].requests), 2)
+        self.assertEqual(sessions[0].requests[0].usage.input_tokens, 10)
+        self.assertEqual(sessions[0].requests[1].usage.input_tokens, 20)
+
+    def test_non_finite_and_absurd_token_values_are_sanitized(self) -> None:
+        rows = [
+            {
+                "input_tokens": float("inf"),
+                "cached_input_tokens": float("nan"),
+                "cache_write_input_tokens": 1e400,
+                "output_tokens": 3,
+            },
+            {"input_tokens": 10**15, "cached_input_tokens": -10, "output_tokens": -1},
+        ]
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rollout.jsonl"
+            path.write_text(
+                "".join(
+                    json.dumps(
+                        {
+                            "type": "event_msg",
+                            "payload": {"type": "token_count", "info": {"last_token_usage": row}},
+                        }
+                    )
+                    + "\n"
+                    for row in rows
+                ),
+                encoding="utf-8",
+            )
+            requests = codex.parse_file(path)[0].requests
+        first, second = requests[0].usage, requests[1].usage
+        self.assertEqual(first.input_tokens, 0)
+        self.assertEqual(first.cache_read, 0)
+        self.assertEqual(first.cache_write_5m, 0)
+        self.assertEqual(first.output_tokens, 3)
+        self.assertEqual(second.input_tokens, 10**12)
+        self.assertEqual(second.output_tokens, 0)
+
+
+
+    def test_zstd_stream_split_multibyte_utf8_decodes_cleanly(self) -> None:
+        class _FakeDecompressor:
+            def stream_reader(self, fh: Any) -> Any:
+                data: bytes = fh.read()
+
+                class _Reader:
+                    def __init__(self) -> None:
+                        self.pos = 0
+
+                    def read(self, size: int = -1) -> bytes:
+                        if self.pos >= len(data):
+                            return b""
+                        chunk = data[self.pos : self.pos + 1]  # one byte per read
+                        self.pos += len(chunk)
+                        return chunk
+
+                return _Reader()
+
+        class _FakeZstd:
+            @staticmethod
+            def ZstdDecompressor() -> _FakeDecompressor:
+                return _FakeDecompressor()
+
+        turns = (
+            '{"type":"turn_context","timestamp":"2026-01-01T00:00:00Z",'
+            '"payload":{"model":"gpt-5-cod\u00e9"}}\n'
+        )
+        event = (
+            '{"type":"event_msg","timestamp":"2026-01-01T00:00:01Z",'
+            '"payload":{"type":"token_count","info":{"last_token_usage":'
+            '{"input_tokens":10,"output_tokens":1}}}}\n'
+        )
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rollout.jsonl.zst"
+            path.write_bytes((turns + event).encode("utf-8"))
+            with mock.patch.object(codex, "_zstandard", _FakeZstd):
+                sessions = codex.parse_file(path)
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(sessions[0].requests[0].model, "gpt-5-codé")
+
+    @unittest.skipUnless(zstandard is not None, "zstandard not installed")
+    def test_real_zstd_roundtrip(self) -> None:
+        turns = (
+            '{"type":"turn_context","timestamp":"2026-01-01T00:00:00Z",'
+            '"payload":{"model":"gpt-5-codé 🚀"}}\n'
+        )
+        event = (
+            '{"type":"event_msg","timestamp":"2026-01-01T00:00:01Z",'
+            '"payload":{"type":"token_count","info":{"last_token_usage":'
+            '{"input_tokens":10,"output_tokens":1}}}}\n'
+        )
+        blob = zstandard.ZstdCompressor().compress((turns + event).encode("utf-8"))
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rollout.jsonl.zst"
+            path.write_bytes(blob)
+            sessions = codex.parse_file(path)
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(sessions[0].requests[0].model, "gpt-5-codé 🚀")
+
+    @unittest.skipUnless(zstandard is not None, "zstandard not installed")
+    def test_corrupt_zstd_raises_value_error(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rollout.jsonl.zst"
+            path.write_bytes(b"\x28\xb5\x2f\xfd" + b"not-valid-zstd-data")
+            with self.assertRaises(ValueError):
+                codex.parse_file(path)
+
 
 
 if __name__ == "__main__":

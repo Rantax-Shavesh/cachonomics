@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
 ### Added
 
 - Codex CLI rollout adapter (plain `.jsonl`, and `.jsonl.zst` with the optional
@@ -13,9 +15,57 @@ All notable changes to this project are documented here. The format follows
   for the model name.
 - `--fail-over-budget USD` CI gate: exits 1 when the estimated cost exceeds the
   budget.
+- `--fail-over-waste USD` CI gate: exits 1 when the estimated cost wasted on
+  cache breaks exceeds the limit.
+- `--quiet` for text output: prints only the totals summary, without the
+  sessions, cache-breaks and tips tables (`--json` and `--markdown` are
+  unchanged).
+- More CSV aliases for cache-read tokens: `cache_read_tokens`,
+  `prompt_cache_hit_tokens` and `cached_input_tokens`.
+- Terminal width awareness: the text report adapts to the terminal width
+  (`$COLUMNS`/tty, default 80). Narrow terminals stack the tokens/cost blocks,
+  tighten the session id column, cap or drop the sparkline, and trim the break
+  table (compact dates, no "after" column) instead of wrapping mid-table.
 
 ### Fixed
 
+- Pricing override files are validated: `null`, booleans, `NaN`/`Infinity` and
+  non-numeric strings raise a `ValueError` naming the file and field instead of
+  crashing with `TypeError` or poisoning the cost math, and negative prices are
+  rejected.
+- `--fail-over-budget`, `--fail-over-waste` and `--ttl` reject `nan`/`inf`
+  instead of silently accepting them as gate thresholds.
+- Absurd token counts are clamped to `0..10**12` before cost math, so a
+  corrupted or hostile transcript can no longer overflow `pricing.cost`.
+- Duplicate-session merging keys on the source adapter as well, and requests
+  without a message id are matched by a timestamp+usage fingerprint - copied
+  Codex rollouts or CSV exports no longer double count.
+- stdout/stderr are reconfigured with `errors="replace"` at CLI startup, so
+  non-ASCII report text cannot crash on a legacy Windows code page.
+- A 1-hour cache write now carries forward along the chain: a request that
+  merely reads the 1h cache no longer resets later gaps to the 5-minute TTL and
+  misclassifies them as expired. The carry-forward is bounded to the 1-hour
+  window after the write; once it closes, later gaps fall back to the
+  5-minute TTL instead of staying 1-hour forever.
+- GitHub Action: the path input is quoted, and the step tolerates exit code 1
+  (no data, input error or gate) while still failing on exit code 2. The
+  `args` input is documented as word-split and author-controlled only.
+- Pricing override files containing integer literals larger than a float
+  (e.g. a 400-digit number) raise a naming-the-field `ValueError` instead of
+  an uncaught `OverflowError`; error messages truncate absurd values.
+- `--fail-over-waste` prints the same "(priced requests only)" caveat as
+  `--fail-over-budget` when some requests used unpriced models.
+- Duplicate detection also matches on the model name, so the same timestamp
+  and token counts from two different models are not merged.
+- Rendered output is sanitized against crafted transcripts. Both renderers
+  share a sanitizer that strips ANSI/OSC/DCS/PM/APC/SOS escape sequences, C0/C1
+  control characters (tab excepted), Unicode line separators (U+2028/U+2029/NEL)
+  and invisible format characters (bidi overrides, zero-width characters). The
+  Markdown report additionally escapes `\`, `|`, backticks, angle brackets and
+  square brackets in every transcript-derived table cell and tip, and no longer
+  wraps session ids in backtick code spans, so values cannot inject HTML, links,
+  extra columns or headings into the GitHub job summary; the terminal report
+  cannot be driven by escape sequences.
 - Chain-aware analysis: subagent chains, rewinds and branches are split by their
   `parentUuid` tree instead of being merged into one stream, which fabricated
   cache breaks between unrelated requests.
@@ -32,14 +82,52 @@ All notable changes to this project are documented here. The format follows
   was analyzed.
 - De-duplication keeps the occurrence with the largest usage for a repeated
   message id.
+- `mypy --strict` passes with the optional `zstandard` extra installed: the
+  Codex adapter's import ignore now covers both the installed and missing
+  environments, so contributors following the README do not hit a false
+  `unused-ignore` error.
 - `--top` and `--min-break-tokens` reject negative values; stdin is decoded as
   UTF-8 on Windows; text and Markdown output polish (per-request average only
   over priced requests, unpriced row in Markdown).
+- Claude transcripts are parsed in a single streaming pass instead of buffering
+  the whole file and JSON-parsing every line twice.
+- Malformed transcripts with cyclic `parentUuid` chains no longer hang, and
+  token counts that are non-finite, negative or absurdly large are sanitized in
+  every adapter.
+- BOM-prefixed JSONL files keep their first line, and the Claude probe no longer
+  claims generic JSONL that merely has a `message` object.
+- Stdin dispatches between Claude and Codex JSONL instead of assuming Claude,
+  and an explicitly passed `.jsonl.zst` file reports the `zstandard` install
+  hint when the extra is missing.
+- `.jsonl.zst` rollouts are decoded incrementally, so a multi-byte UTF-8
+  character split across decompression chunks is no longer mangled.
+- JSONL records with integers longer than Python's 4300-digit limit no longer
+  crash stdin or file parsing (huge integers are bounded to the token clamp),
+  and `NaN`/`Infinity` values in a `--pricing` override are rejected with a
+  clear error instead of producing invalid JSON output.
+- Byte-order marks are stripped per line in both adapters and on stdin, so a
+  mid-file BOM no longer drops a line; `.jsonl.zst` rollouts are decoded line
+  by line across chunk boundaries.
+- Cyclic `parentUuid` chains no longer produce cyclic `prev_id` links or
+  spurious cache breaks; a request whose chain has no root is marked with an
+  internal `prev_id` sentinel, so all-cyclic transcripts no longer fall back to
+  comparing unrelated requests in order.
+- Deeply nested JSON (thousands of brackets) no longer crashes the parser with
+  an uncaught `RecursionError`.
+- Pricing overrides reject `400+`-digit integer literals (and `null`, booleans,
+  negative and non-finite values) with a clear `ValueError` naming the file and
+  field instead of crashing with `OverflowError`/`TypeError`.
+- The Claude probe no longer accepts a bare `uuid` key, and files that parse
+  without yielding any request are counted as skipped rather than silently
+  dropped.
 
 ### Changed
 
 - The version is single-sourced from `cachonomics.__version__`.
 - CI runs ruff in addition to the unit tests and mypy.
+- `--since` semantics are documented (drops untimestamped requests, filters
+  before break detection); the README covers both CI gates and notes that the
+  pre-commit hook reports without gating by default.
 
 ## [0.1.0] - 2026-12-23
 

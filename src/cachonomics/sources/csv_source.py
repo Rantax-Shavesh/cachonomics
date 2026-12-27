@@ -2,8 +2,10 @@
 
 Column names are matched case-insensitively against common aliases, e.g.
 ``timestamp``/``time``/``ts``, ``input_tokens``/``prompt_tokens``,
-``cache_read_input_tokens``/``cached_tokens``. See :data:`ALIASES` for the
-full map.
+``cache_read_input_tokens``/``cached_tokens``/``prompt_cache_hit_tokens``. See
+:data:`ALIASES` for the full map. Aliases are tried in tuple order, so when a
+header has several columns for the same field the first one wins - for cache
+reads, ``cache_read`` takes precedence over ``cached_input_tokens``.
 
 A file is only claimed when its header contains at least one token-specific
 column, so unrelated CSVs (metrics, spreadsheets) are never mistaken for
@@ -16,6 +18,7 @@ assumed to be UTC, numeric epochs (seconds or milliseconds) are converted.
 from __future__ import annotations
 
 import csv
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -23,12 +26,22 @@ from cachonomics.model import Request, Session, Usage, sort_requests
 
 NAME = "csv"
 
+_MAX_TOKEN_COUNT = 10**12
+
 ALIASES: dict[str, tuple[str, ...]] = {
     "ts": ("timestamp", "time", "ts", "datetime", "date"),
     "model": ("model", "model_name"),
     "session": ("session_id", "session", "conversation_id"),
     "input": ("input_tokens", "input", "prompt_tokens", "uncached_input_tokens"),
-    "cache_read": ("cache_read", "cache_read_input_tokens", "cached_tokens", "cache_hit_tokens"),
+    "cache_read": (
+        "cache_read",
+        "cache_read_input_tokens",
+        "cached_tokens",
+        "cache_hit_tokens",
+        "cache_read_tokens",
+        "prompt_cache_hit_tokens",
+        "cached_input_tokens",
+    ),
     "cache_write": ("cache_write", "cache_creation_input_tokens", "cache_write_tokens"),
     "cache_write_1h": ("cache_write_1h", "cache_creation_1h_input_tokens"),
     "output": ("output_tokens", "output", "completion_tokens"),
@@ -122,9 +135,12 @@ def _int(row: dict[str, str], column: tuple[str, str] | None) -> int:
     if not raw:
         return 0
     try:
-        return max(0, int(float(raw)))
+        value = float(raw)
     except ValueError:
         return 0
+    if not math.isfinite(value):
+        return 0
+    return max(0, min(int(value), _MAX_TOKEN_COUNT))
 
 
 def _parse_ts(raw: str) -> datetime | None:

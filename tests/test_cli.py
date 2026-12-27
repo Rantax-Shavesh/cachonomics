@@ -7,12 +7,16 @@ import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
-from cachonomics.cli import main
+from cachonomics.cli import _merge_sessions, main
+from cachonomics.model import Request, Session, Usage
+from cachonomics.sources import codex
 
 FIXTURE = Path(__file__).parent / "fixtures" / "claude_session.jsonl"
+CODEX_FIXTURE = Path(__file__).parent / "fixtures" / "codex_rollout.jsonl"
 
 
 def _run(argv: list[str]) -> tuple[int, str, str]:
@@ -38,6 +42,25 @@ class CliTest(unittest.TestCase):
         code, out, _ = _run(["report", str(FIXTURE), "--no-color"])
         self.assertEqual(code, 0)
         self.assertIn("sessions", out)
+
+    def test_quiet_text_report(self) -> None:
+        code, out, _ = _run(["report", str(FIXTURE), "--no-color", "--quiet"])
+        self.assertEqual(code, 0)
+        self.assertIn("cache hit", out)
+        self.assertNotIn("sessions", out)
+        self.assertNotIn("tips", out)
+
+    def test_quiet_leaves_json_and_markdown_unchanged(self) -> None:
+        _, plain_json, _ = _run(["report", str(FIXTURE), "--json"])
+        _, quiet_json, _ = _run(["report", str(FIXTURE), "--json", "--quiet"])
+        plain_doc = json.loads(plain_json)
+        quiet_doc = json.loads(quiet_json)
+        plain_doc.pop("generated_at")
+        quiet_doc.pop("generated_at")
+        self.assertEqual(plain_doc, quiet_doc)
+        _, plain_md, _ = _run(["report", str(FIXTURE), "--markdown"])
+        _, quiet_md, _ = _run(["report", str(FIXTURE), "--markdown", "--quiet"])
+        self.assertEqual(plain_md, quiet_md)
 
     def test_session_filter(self) -> None:
         code, out, _ = _run(["report", str(FIXTURE), "--session", "s1", "--json"])
@@ -77,6 +100,45 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out)["totals"]["requests"], 6)
 
+    def test_stdin_dispatches_codex_rollout(self) -> None:
+        content = CODEX_FIXTURE.read_text(encoding="utf-8")
+        with mock.patch("sys.stdin", io.StringIO(content)):
+            code, out, _ = _run(["report", "-", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["totals"]["requests"], 4)
+
+    def test_stdin_dispatches_codex_past_peek_cap(self) -> None:
+        content = CODEX_FIXTURE.read_text(encoding="utf-8")
+        junk = "\n".join('{"junk": true}' for _ in range(25)) + "\n"
+        with mock.patch("sys.stdin", io.StringIO(junk + content)):
+            code, out, _ = _run(["report", "-", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["totals"]["requests"], 4)
+
+    def test_stdin_bom_does_not_lose_first_line(self) -> None:
+        content = "\ufeff" + FIXTURE.read_text(encoding="utf-8")
+        with mock.patch("sys.stdin", io.StringIO(content)):
+            code, out, _ = _run(["report", "-", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["totals"]["requests"], 6)
+
+    def test_zero_request_file_is_counted_as_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "empty.jsonl"
+            path.write_text('{"type":"summary","sessionId":"s1"}\n', encoding="utf-8")
+            code, out, err = _run(["report", str(FIXTURE), str(path), "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["totals"]["requests"], 6)
+        self.assertIn("skipped 1 file", err)
+
+    def test_explicit_zst_file_without_zstd_reports_hint(self) -> None:
+        with mock.patch.object(codex, "_zstandard", None), tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rollout.jsonl.zst"
+            path.write_bytes(b"\x28\xb5\x2f\xfd\x00")
+            code, _, err = _run(["report", str(path)])
+        self.assertEqual(code, 1)
+        self.assertIn("pip install cachonomics[zstd]", err)
+
     def test_duplicate_sessions_across_files_are_merged(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
@@ -86,6 +148,103 @@ class CliTest(unittest.TestCase):
             code, out, _ = _run(["report", str(directory), "--json"])
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out)["totals"]["requests"], 6)
+
+    def test_duplicate_codex_rollouts_are_merged_by_fingerprint(self) -> None:
+        # Codex requests carry no message id: without the fingerprint fallback
+        # two copies of the same rollout double count to 8 requests.
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            content = CODEX_FIXTURE.read_text(encoding="utf-8")
+            (directory / "copy1.jsonl").write_text(content, encoding="utf-8")
+            (directory / "copy2.jsonl").write_text(content, encoding="utf-8")
+            code, out, _ = _run(["report", str(directory), "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["totals"]["requests"], 4)
+
+    def test_merge_keeps_different_sources_apart(self) -> None:
+        request = Request(
+            session_id="same",
+            stream="main",
+            source="alpha",
+            model="m",
+            ts=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            usage=Usage(input_tokens=1),
+        )
+        sessions = [
+            Session(session_id="same", stream="main", source="alpha", requests=[request]),
+            Session(session_id="same", stream="main", source="beta", requests=[request]),
+        ]
+        self.assertEqual(len(_merge_sessions(sessions)), 2)
+
+    def test_fingerprint_includes_model(self) -> None:
+        ts = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        usage = Usage(input_tokens=1000, cache_read=500)
+        sessions = [
+            Session(
+                session_id="s",
+                stream="main",
+                source="csv",
+                requests=[
+                    Request(
+                        session_id="s", stream="main", source="csv",
+                        model=model, ts=ts, usage=usage,
+                    )
+                ],
+            )
+            for model in ("alpha", "beta")
+        ]
+        merged = _merge_sessions(sessions)
+        self.assertEqual(len(merged[0].requests), 2)
+
+    def test_fail_over_waste_notes_unpriced_requests(self) -> None:
+        priced = [
+            '{"type":"assistant","timestamp":"2026-01-01T10:00:00.000Z","sessionId":"s1",'
+            '"uuid":"a1","parentUuid":null,"message":{"id":"a1","model":"claude-sonnet-4-5",'
+            '"usage":{"input_tokens":1000,"cache_creation_input_tokens":20000,'
+            '"cache_read_input_tokens":0,"output_tokens":100}}}',
+            '{"type":"assistant","timestamp":"2026-01-01T10:00:30.000Z","sessionId":"s1",'
+            '"uuid":"a2","parentUuid":"a1","message":{"id":"a2","model":"claude-sonnet-4-5",'
+            '"usage":{"input_tokens":50000,"cache_creation_input_tokens":0,'
+            '"cache_read_input_tokens":0,"output_tokens":100}}}',
+        ]
+        unpriced = (
+            '{"type":"assistant","timestamp":"2026-01-01T10:00:00.000Z","sessionId":"s2",'
+            '"uuid":"b1","parentUuid":null,"message":{"id":"b1","model":"mystery-model",'
+            '"usage":{"input_tokens":100,"output_tokens":10}}}'
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "t.jsonl"
+            path.write_text("\n".join([*priced, unpriced]) + "\n", encoding="utf-8")
+            code, _, err = _run(
+                ["report", str(path), "--no-color", "--fail-over-waste", "0.000001"]
+            )
+        self.assertEqual(code, 1)
+        self.assertIn("priced requests only", err)
+
+    def test_non_ascii_report_does_not_crash_on_cp1252_stdout(self) -> None:
+        # cp1252 cannot encode the grinning face (U+1F600); without the
+        # stdout reconfigure this raised UnicodeEncodeError.
+        payload = {
+            "type": "assistant",
+            "sessionId": "\N{GRINNING FACE}",
+            "uuid": "u1",
+            "parentUuid": None,
+            "message": {
+                "id": "m1",
+                "model": "sonnet",
+                "usage": {"input_tokens": 100, "output_tokens": 5},
+            },
+        }
+        buffer = io.BytesIO()
+        stdout = io.TextIOWrapper(buffer, encoding="cp1252", errors="strict")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "emoji.jsonl"
+            path.write_text(json.dumps(payload) + "\n", encoding="utf-8")
+            with mock.patch("sys.stdout", stdout), mock.patch("sys.stderr", io.StringIO()):
+                code = main(["report", str(path), "--no-color"])
+        stdout.flush()
+        self.assertEqual(code, 0)
+        self.assertTrue(buffer.getvalue())
 
     def test_since_without_timezone_means_utc(self) -> None:
         _, naive, _ = _run(["report", str(FIXTURE), "--since", "2026-01-01T10:00:30", "--json"])
@@ -109,6 +268,29 @@ class CliTest(unittest.TestCase):
     def test_budget_gate_passes(self) -> None:
         code, _, _ = _run(["report", str(FIXTURE), "--no-color", "--fail-over-budget", "100"])
         self.assertEqual(code, 0)
+
+    def test_waste_gate_fails(self) -> None:
+        code, _, err = _run(
+            ["report", str(FIXTURE), "--no-color", "--fail-over-waste", "0.0001"]
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("waste", err)
+
+    def test_waste_gate_passes(self) -> None:
+        code, _, _ = _run(["report", str(FIXTURE), "--no-color", "--fail-over-waste", "100"])
+        self.assertEqual(code, 0)
+
+    def test_non_finite_gates_and_ttl_are_rejected(self) -> None:
+        for flag, value in (
+            ("--fail-over-budget", "nan"),
+            ("--fail-over-budget", "inf"),
+            ("--fail-over-waste", "nan"),
+            ("--fail-over-waste", "inf"),
+            ("--ttl", "nan"),
+            ("--ttl", "inf"),
+        ):
+            with self.subTest(flag=flag, value=value), self.assertRaises(SystemExit):
+                _run(["report", str(FIXTURE), flag, value])
 
     def test_invalid_pricing_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
