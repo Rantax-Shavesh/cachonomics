@@ -22,6 +22,10 @@ All notable changes to this project are documented here. The format follows
   unchanged).
 - More CSV aliases for cache-read tokens: `cache_read_tokens`,
   `prompt_cache_hit_tokens` and `cached_input_tokens`.
+- Terminal width awareness: the text report adapts to the terminal width
+  (`$COLUMNS`/tty, default 80). Narrow terminals stack the tokens/cost blocks,
+  tighten the session id column, cap or drop the sparkline, and trim the break
+  table (compact dates, no "after" column) instead of wrapping mid-table.
 
 ### Fixed
 
@@ -78,6 +82,10 @@ All notable changes to this project are documented here. The format follows
   was analyzed.
 - De-duplication keeps the occurrence with the largest usage for a repeated
   message id.
+- `mypy --strict` passes with the optional `zstandard` extra installed: the
+  Codex adapter's import ignore now covers both the installed and missing
+  environments, so contributors following the README do not hit a false
+  `unused-ignore` error.
 - `--top` and `--min-break-tokens` reject negative values; stdin is decoded as
   UTF-8 on Windows; text and Markdown output polish (per-request average only
   over priced requests, unpriced row in Markdown).

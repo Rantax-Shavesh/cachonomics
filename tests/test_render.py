@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 from cachonomics.analyze import CacheBreak, Report, SessionReport, build_report
 from cachonomics.model import Request, Session, Usage
@@ -270,6 +273,77 @@ class TerminalInjectionTest(unittest.TestCase):
             self.assertNotIn(forbidden, output)
         self.assertNotIn("hidden", output)
         self.assertIn("invalidated x", output)
+
+
+class TerminalWidthTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.report = build_report(claude.parse_file(FIXTURE), PRICING)
+
+    def render(self, width: int) -> str:
+        return text.render(self.report, color=False, width=width)
+
+    def test_detect_width_uses_columns_env(self) -> None:
+        with mock.patch.dict(os.environ, {"COLUMNS": "42"}):
+            self.assertEqual(text.detect_width(), 42)
+
+    def test_detect_width_falls_back_when_unknown(self) -> None:
+        with mock.patch.object(
+            shutil, "get_terminal_size", return_value=os.terminal_size((0, 0))
+        ):
+            self.assertEqual(text.detect_width(), text.DEFAULT_WIDTH)
+        with mock.patch.object(
+            shutil,
+            "get_terminal_size",
+            return_value=os.terminal_size((37, 24)),
+        ):
+            self.assertEqual(text.detect_width(), 37)
+
+    def test_render_uses_detected_width_by_default(self) -> None:
+        with mock.patch.object(
+            shutil, "get_terminal_size", return_value=os.terminal_size((40, 24))
+        ):
+            output = text.render(self.report, color=False)
+        self.assertNotIn("cache reuse", output)
+
+    def test_wide_terminal_keeps_full_layout(self) -> None:
+        output = self.render(120)
+        self.assertIn("cache reuse", output)
+        self.assertIn("after", output)
+        # Side-by-side stats block, not stacked.
+        self.assertRegex(output, r"tokens\s+cost")
+
+    def test_narrow_terminal_stacks_stats(self) -> None:
+        output = self.render(40)
+        lines = output.splitlines()
+        self.assertIn("tokens", lines)
+        self.assertIn("cost", lines)
+        self.assertNotRegex(output, r"tokens\s+cost")
+
+    def test_narrow_terminal_fits_session_table(self) -> None:
+        output = self.render(40)
+        section = output.split("sessions", 1)[1].split("cache breaks", 1)[0]
+        table_lines = [line for line in section.splitlines() if line.strip()]
+        self.assertTrue(table_lines)
+        for line in table_lines:
+            self.assertLessEqual(len(line), 40, f"line overflows width 40: {line!r}")
+        # The sparkline column is dropped when it cannot fit.
+        self.assertNotIn("cache reuse", output)
+
+    def test_tiny_terminal_trims_break_table(self) -> None:
+        output = self.render(36)
+        section = output.split("cache breaks", 1)[1].split("tips", 1)[0]
+        header = next(line for line in section.splitlines() if line.strip().startswith("when"))
+        self.assertNotIn("after", header)
+        # Compact timestamps without the year.
+        self.assertRegex(section, r"\d{2}-\d{2} \d{2}:\d{2}")
+        self.assertNotIn("2026-", section)
+
+    def test_width_does_not_change_numbers(self) -> None:
+        wide = self.render(120)
+        tiny = self.render(36)
+        for fragment in ("cache hit", "total", "tips"):
+            self.assertIn(fragment, wide)
+            self.assertIn(fragment, tiny)
 
 
 if __name__ == "__main__":
