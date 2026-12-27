@@ -73,6 +73,9 @@ Requires Python 3.10+.
 # auto-detects ~/.claude/projects
 cachonomics report
 
+# totals only, without the sessions, breaks and tips tables
+cachonomics report --quiet
+
 # a specific project directory, file, or several
 cachonomics report ~/.claude/projects/your-repo path/to/other/transcript.jsonl
 

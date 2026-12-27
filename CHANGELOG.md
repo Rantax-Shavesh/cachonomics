@@ -15,6 +15,11 @@ All notable changes to this project are documented here. The format follows
   budget.
 - `--fail-over-waste USD` CI gate: exits 1 when the estimated cost wasted on
   cache breaks exceeds the limit.
+- `--quiet` for text output: prints only the totals summary, without the
+  sessions, cache-breaks and tips tables (`--json` and `--markdown` are
+  unchanged).
+- More CSV aliases for cache-read tokens: `cache_read_tokens`,
+  `prompt_cache_hit_tokens` and `cached_input_tokens`.
 
 ### Fixed
 
