@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows
   for the model name.
 - `--fail-over-budget USD` CI gate: exits 1 when the estimated cost exceeds the
   budget.
+- Terminal width awareness: the text report adapts to the terminal width
+  (`$COLUMNS`/tty, default 80). Narrow terminals stack the tokens/cost blocks,
+  tighten the session id column, cap or drop the sparkline, and trim the break
+  table (compact dates, no "after" column) instead of wrapping mid-table.
 
 ### Fixed
 
