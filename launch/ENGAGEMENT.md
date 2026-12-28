@@ -100,3 +100,9 @@ Public snapshots appended by the scheduled launch tracker. No logins, no posting
 - hn: hits=0
 - reddit: blocked (403 on both subreddits)
 - pypi: last_day=4 last_week=125
+
+## 2026-12-28T12:09Z
+- github: stars=2 forks=0 watchers=0
+- hn: hits=0
+- reddit: blocked (403 on both r/ClaudeAI and r/LLMDevs)
+- pypi: last_day=94 last_week=219
