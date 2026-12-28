@@ -63,13 +63,25 @@ class GithubRendererTest(unittest.TestCase):
         output = github.render(_break_report(session_id=HOSTILE_ID))
         self.assertNotIn(HOSTILE_ID, output)  # raw newline/percent never emitted
         self.assertIn("100%25", output)  # % is percent-encoded
-        self.assertIn("%0A", output)  # newline is percent-encoded
+        self.assertIn("evil ::error", output)  # newline collapsed to a space by sanitize()
         # Every non-empty line is exactly one complete workflow command; a
         # crafted "::error::" inside data stays mid-line and cannot start one.
         lines = [line for line in output.split("\n") if line]
         self.assertEqual(len(lines), 2)  # one notice + one warning
         for line in lines:
             self.assertTrue(line.startswith("::notice::") or line.startswith("::warning::"))
+
+    def test_control_and_bidi_chars_are_stripped(self) -> None:
+        # sanitize() must strip display-spoofing / log-pollution vectors that
+        # percent-encoding alone leaves intact: ANSI/CSI escapes, C0 controls
+        # (BEL), bidi overrides and zero-width chars. chr() keeps the source
+        # free of ambiguous escapes.
+        hostile = "evil" + chr(27) + "[31m" + chr(7) + chr(0x202E) + chr(0x200B) + "text"
+        output = github.render(_break_report(session_id=hostile))
+        for bad in (chr(27), chr(7), chr(0x202E), chr(0x200B)):
+            self.assertNotIn(bad, output)
+        self.assertIn("evil", output)  # benign text survives sanitization
+        self.assertIn("text", output)
 
     def test_notice_summary_present(self) -> None:
         output = github.render(_break_report())

@@ -12,12 +12,20 @@ terminate the command early nor inject extra commands or properties.
 from __future__ import annotations
 
 from cachonomics.analyze import CacheBreak, Report
+from cachonomics.render.sanitize import sanitize
 from cachonomics.render.text import format_duration, format_tokens, format_usd
 
 
 def escape(value: str) -> str:
-    """Escape a value for use inside a workflow-command message body."""
-    return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    """Make a value safe inside a workflow-command message body.
+
+    ``sanitize`` strips ANSI/OSC/CSI escapes, C0/C1 controls (incl. BEL), bidi
+    overrides and zero-width characters - the display-spoofing and log-pollution
+    vectors - and collapses line breaks to spaces; percent-encoding then makes
+    ``%`` safe so a crafted value cannot forge its own ``%0A``/``%25`` sequences
+    or terminate the command early.
+    """
+    return sanitize(value).replace("%", "%25")
 
 
 def _command(level: str, message: str) -> str:
