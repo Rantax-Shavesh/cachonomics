@@ -14,7 +14,7 @@ from cachonomics import __version__
 from cachonomics.analyze import build_report
 from cachonomics.model import Request, Session, sort_requests
 from cachonomics.pricing import Pricing
-from cachonomics.render import jsondoc, markdown, text
+from cachonomics.render import github, jsondoc, markdown, text
 from cachonomics.sources import codex, load_file, parse_stdin
 
 DEFAULT_CLAUDE_DIR = Path.home() / ".claude" / "projects"
@@ -47,6 +47,11 @@ def build_parser() -> argparse.ArgumentParser:
     output = report.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", dest="as_json", help="machine-readable JSON")
     output.add_argument("--markdown", action="store_true", help="GitHub-flavored Markdown")
+    output.add_argument(
+        "--github",
+        action="store_true",
+        help="GitHub Actions workflow commands (inline log/PR annotations)",
+    )
     report.add_argument(
         "--quiet",
         action="store_true",
@@ -164,6 +169,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(jsondoc.render(report))
     elif args.markdown:
         print(markdown.render(report, top=args.top))
+    elif args.github:
+        print(github.render(report, top=args.top))
     else:
         color = False if args.no_color else None
         print(text.render(report, color=color, top=args.top, quiet=args.quiet))

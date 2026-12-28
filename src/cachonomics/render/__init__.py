@@ -1,5 +1,5 @@
-"""Output renderers: terminal text, Markdown and JSON."""
+"""Output renderers: terminal text, Markdown, JSON and GitHub Actions."""
 
-from cachonomics.render import jsondoc, markdown, text
+from cachonomics.render import github, jsondoc, markdown, text
 
-__all__ = ["jsondoc", "markdown", "text"]
+__all__ = ["github", "jsondoc", "markdown", "text"]
