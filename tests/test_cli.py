@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import sqlite3
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -160,6 +161,46 @@ class CliTest(unittest.TestCase):
             code, out, _ = _run(["report", str(directory), "--json"])
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out)["totals"]["requests"], 4)
+
+    def test_directory_discovery_finds_opencode_db(self) -> None:
+        # An OpenCode database is discovered like any other transcript; an
+        # unrelated SQLite file is claimed by no adapter and counted as skipped.
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            connection = sqlite3.connect(directory / "unrelated.db")
+            connection.execute("CREATE TABLE unrelated (x INTEGER)")
+            connection.commit()
+            connection.close()
+            connection = sqlite3.connect(directory / "opencode.db")
+            connection.execute(
+                "CREATE TABLE session_v2 (id TEXT, parent_id TEXT, time_created INTEGER)"
+            )
+            connection.execute(
+                "CREATE TABLE session_message (id TEXT, session_id TEXT, type TEXT,"
+                " time_created INTEGER, data TEXT)"
+            )
+            connection.execute("INSERT INTO session_v2 VALUES ('s1', NULL, 1797619550185)")
+            data = json.dumps(
+                {
+                    "tokens": {
+                        "input": 100,
+                        "output": 20,
+                        "reasoning": 30,
+                        "cache": {"read": 500, "write": 0},
+                    },
+                    "model": {"providerID": "anthropic", "id": "claude-sonnet-4"},
+                }
+            )
+            connection.execute(
+                "INSERT INTO session_message VALUES ('m1', 's1', 'assistant', ?, ?)",
+                (1797619550185, data),
+            )
+            connection.commit()
+            connection.close()
+            code, out, err = _run(["report", str(directory), "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["totals"]["requests"], 1)
+        self.assertIn("skipped 1 file", err)
 
     def test_merge_keeps_different_sources_apart(self) -> None:
         request = Request(
