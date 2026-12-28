@@ -1,25 +1,20 @@
-# Morning Digest - 2026-12-27
+# Morning Digest - 2026-12-28
 
-## Overnight
-- Engagement tracker ran (snapshot 07:18Z UTC); a fresh CI run is in progress, prior runs green.
-- No manual commits; only automated snapshot commits (latest 2f9242c).
+## What changed overnight
+- CI automation merged engagement snapshot (main green); pages build deployed successfully.
+- PR #8 opened yesterday: `feat: --github output mode - cache breaks as GitHub Actions annotations` (branch `auto/feat-github-annotations`, CI green).
+- Recent main: docs bump CI/pre-commit refs to v0.2.0; 0.2.0 release dry-run merged; wave1-docs merged.
 
-## Engagement (latest snapshot 2026-12-27T07:18Z)
-- GitHub: stars=1 (VihaanR), forks=0, watchers=0
-- Hacker News: 0 hits
-- PyPI: 4 downloads/day, 125/week
-- Reddit: still blocked (403 both subs); launch posts removed, build karma first, do not re-post yet
+## Latest engagement (2026-12-27T18:45Z snapshot)
+- GitHub: stars=1, forks=0, watchers=0
+- HN: hits=0
+- PyPI: last_day=4, last_week=125
+- Reddit: still blocked (403 on both subreddits); launch posts remain removed per 12-24 note
 
-## Open PRs needing review (5, all opened 2026-12-23)
-- #5 fix: cli, pricing and ci integration hardening (auto/fix-core)
-- #4 fix: harden source parsing (auto/fix-sources)
-- #3 fix: sanitize rendered output (auto/fix-render)
-- #2 docs: README conversion and accuracy pass (auto/wave1-docs)
-- #1 feat: --quiet mode and more CSV aliases (auto/wave1-cli)
+## Open PRs needing review
+- #8: feat: --github output mode (open since 2026-12-27, CI passing) - ready for review
 
-## Issues
-- No open issues.
-
-## Broken / risks
-- Nothing broken: main CI green; all recent workflow runs succeeded.
-- Distribution risk: Reddit blocked; growth stalled at 1 star since 12-24.
+## Broken / needs attention
+- Nothing broken: all last 3 CI runs green, no open issues.
+- Ongoing: Reddit access blocked (new-account karma restriction); per log, do not re-post today - grow karma first.
+- No AUTOMATION_LOG.md found; only ENGAGEMENT.md exists in launch/.
