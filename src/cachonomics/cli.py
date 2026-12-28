@@ -313,7 +313,7 @@ def _force_utf8(stream: object) -> None:
 
 def _discover(directory: Path) -> list[Path]:
     files: list[Path] = []
-    for pattern in ("*.jsonl", "*.jsonl.zst", "*.csv"):
+    for pattern in ("*.jsonl", "*.jsonl.zst", "*.csv", "*.db"):
         files.extend(sorted(p for p in directory.rglob(pattern) if p.is_file()))
     return files
 

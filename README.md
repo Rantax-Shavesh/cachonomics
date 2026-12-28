@@ -115,8 +115,9 @@ Exit codes: `0` success, `1` no data, an input error or a failed `--fail-over-bu
 | Claude Code | JSONL under `~/.claude/projects` | Main stream and each subagent are analyzed separately using the `parentUuid` tree - branches and rewinds never get paired with unrelated neighbours. Duplicate streamed entries are de-duplicated. |
 | Codex CLI | Rollout JSONL under `~/.codex/sessions` | Token counts come from `token_count` events; cached input is subtracted from input. `.zst` rollouts need `pip install cachonomics[zstd]`. |
 | CSV | One request per row | Column names are matched against common aliases - see `src/cachonomics/sources/csv_source.py`. OpenAI-style `prompt_tokens` rows are handled without double counting cached tokens. |
+| OpenCode | SQLite store `opencode.db` (e.g. `~/.local/share/opencode`) | `assistant` and `compaction` messages carry per-request usage; reasoning tokens count as output. Subagent sessions (`parent_id` set) are analyzed as their own streams. The database is opened read-only - close OpenCode if its WAL has not been checkpointed. |
 
-Planned: an OpenCode adapter - its local store schema is internal and varies between versions. Adapters are small - see [CONTRIBUTING.md](CONTRIBUTING.md) if you want to add yours.
+More adapters are welcome - they are small, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## How breaks are detected
 

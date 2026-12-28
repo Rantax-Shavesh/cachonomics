@@ -7,7 +7,7 @@ from itertools import chain
 from pathlib import Path
 
 from cachonomics.model import Session
-from cachonomics.sources import claude, codex, csv_source
+from cachonomics.sources import claude, codex, csv_source, opencode
 from cachonomics.sources.json_lines import load_dict
 
 Matcher = Callable[[Path], bool]
@@ -17,6 +17,7 @@ _ADAPTERS: tuple[tuple[str, Matcher, Parser], ...] = (
     (claude.NAME, claude.matches, claude.parse_file),
     (codex.NAME, codex.matches, codex.parse_file),
     (csv_source.NAME, csv_source.matches, csv_source.parse_file),
+    (opencode.NAME, opencode.matches, opencode.parse_file),
 )
 
 # Blank and unparseable lines are ignored while detecting stdin; at most this

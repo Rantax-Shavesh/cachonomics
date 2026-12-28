@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- OpenCode adapter: reads the local SQLite store (`opencode.db`, e.g. under
+  `~/.local/share/opencode`) and parses `assistant` and `compaction` messages
+  for per-request token usage. `tokens.input` is the uncached prompt, reasoning
+  tokens are added to output (they are billed at the output rate), sessions with
+  a `parent_id` become their own subagent stream, and message ids are kept so
+  database copies merge instead of double counting. Directory scans now also
+  pick up `*.db` files; the database is opened read-only.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added

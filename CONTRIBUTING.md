@@ -48,4 +48,6 @@ Python 3.10+ is supported; CI runs 3.10 through 3.13 on Linux and Windows.
 
 ## Good first issues
 
-- An OpenCode source adapter (its local store may expose usage in newer versions).
+- The OpenCode source adapter landed (`src/cachonomics/sources/opencode.py`);
+  check the issue tracker for new ideas, or add an adapter for another
+  agent's transcript format following the steps above.
