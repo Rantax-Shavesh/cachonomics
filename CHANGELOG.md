@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `docs/case-study.md`: anonymized aggregate case study measured with
+  cachonomics 0.5.0 on the maintainer's own Claude Code / OpenCode / Gemini
+  CLI history (0% vs 95% cache hits, 1,135 hidden breaks, unpriced models),
+  linked from the docs index and README.
+
 ## [0.5.0] - 2026-12-29
 
 ### Added

@@ -67,6 +67,10 @@ Want the full picture of how the counters bill, why breaks happen, and how to
 audit a session? Read the deep-dive guide:
 **[How prompt caching actually bills you](guide.html)**.
 
+And see what real transcripts said on one machine: the
+**[case study](case-study.md)** (0% vs 95% cache hits, 1,135 hidden breaks,
+unpriced models).
+
 ## Gate it in CI
 
 The part I actually care about: cache waste is now something a build can
