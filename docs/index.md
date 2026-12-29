@@ -46,8 +46,9 @@ pipx install cachonomics
 cachonomics report            # auto-detects ~/.claude/projects
 ```
 
-It reads Claude Code transcripts, Codex CLI rollouts, OpenCode's local SQLite
-store (`opencode.db`), and CSV exports. For each session it reconstructs the
+It reads Claude Code transcripts, Codex CLI rollouts, Gemini CLI session files,
+OpenCode's local SQLite store (`opencode.db`), and CSV exports. For each session
+it reconstructs the
 real prompt chain (subagents, branches and rewinds are separate chains - not
 one line sorted by time), then flags requests whose cache was bypassed. Each
 break gets:

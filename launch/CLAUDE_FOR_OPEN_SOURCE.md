@@ -59,7 +59,7 @@ is met until the numbers actually move; the discretionary Ecosystem Impact
 Track (§2.2) is the only one open now.**
 
 **Timing note:** the form allows one honest attempt now under the discretionary
-track. Applying after `v0.3.2` is live (and ideally after a few more days of
+track. Applying after `v0.4.0` is live (and ideally after a few more days of
 real downloads / the 2027-01-06 awesome-claude-code listing) makes the
 "reach and impact" answer slightly stronger, but the numeric thresholds will
 not be reachable for months regardless.
@@ -84,7 +84,8 @@ not be reachable for months regardless.
 > caching is what keeps that affordable, but caches break silently: they expire,
 > get invalidated, or are wiped by compaction, and the entire context is billed
 > again. cachonomics reads the transcripts agents already write on disk — Claude
-> Code JSONL, Codex CLI rollouts, OpenCode's local SQLite store, and CSV —
+> Code JSONL, Codex CLI rollouts, Gemini CLI session files, OpenCode's local
+> SQLite store, and CSV -
 > reconstructs each real prompt chain (subagents, rewinds and branches stay
 > separate), and reports every cache break with its cause, tokens lost, extra
 > dollars paid, and the last tool call before it.
@@ -96,7 +97,7 @@ not be reachable for months regardless.
 > Transcript-derived values are sanitized before rendering, so a crafted
 > transcript cannot inject terminal escapes, Markdown or workflow commands.
 >
-> I released it on 2026-12-23 and shipped v0.3.2 on 2026-12-29. It is early:
+> I released it on 2026-12-23 and shipped v0.4.0 on 2026-12-29. It is early:
 > 2 stars, about 225 PyPI downloads in the last 30 days, and I am its only
 > maintainer so far. I am not claiming to meet the numeric Maintainer Track
 > thresholds. What the project has is a real function in the agent-tooling
@@ -116,9 +117,9 @@ Word count of the essay: **318 words** (whitespace-separated tokens, verified
 
 ## 5. Pre-submit checklist
 
-- [x] `v0.3.2` is live on GitHub Releases and PyPI (published automatically by
+- [x] `v0.4.0` is live on GitHub Releases and PyPI (published automatically by
       the tag-triggered Release workflow on 2026-12-29; `pipx install cachonomics`
-      installs 0.3.2).
+      installs 0.4.0).
 - [x] README demo screenshot, `--github` docs and launch copy are on `main`.
 - [ ] You meet the general requirements you must confirm (18+, eligible
       residence, not Anthropic staff/household).
