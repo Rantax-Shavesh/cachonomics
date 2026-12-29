@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `Action smoke` workflow: runs the local composite GitHub Action on the
+  synthetic fixture with `annotations: true` on every pull request and push to
+  `main`, then asserts the `--github` annotation lines and the Markdown report
+  the action depends on.
+
 ## [0.3.1] - 2026-12-29
 
 ### Added
