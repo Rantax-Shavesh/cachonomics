@@ -12,6 +12,10 @@ All notable changes to this project are documented here. The format follows
   synthetic fixture with `annotations: true` on every pull request and push to
   `main`, then asserts the `--github` annotation lines and the Markdown report
   the action depends on.
+- `Release` workflow: the PyPI publish job accepts the `PYPI_API_TOKEN`
+  secret (falling back to trusted publishing when it is unset) and skips the
+  upload when the tag's version is already on PyPI, so re-running a tag
+  workflow never fails on an existing release.
 
 ## [0.3.1] - 2026-12-29
 

@@ -23,38 +23,42 @@ place: `__version__` in `src/cachonomics/__init__.py`.
 
 ## Publishing to PyPI
 
-The `publish-pypi` job uses PyPI **trusted publishing** (OIDC, no API token).
-It is opt-in because the trusted publisher has to be configured on PyPI once:
+The `publish-pypi` job runs only when the repository variable
+`PUBLISH_PYPI=true` (Settings → Secrets and variables → Actions → Variables).
+It authenticates with the repository secret `PYPI_API_TOKEN` (a PyPI project
+token, scope `cachonomics`); if that secret is absent it falls back to PyPI
+**trusted publishing** (OIDC) when a trusted publisher is configured.
 
-1. On <https://pypi.org/manage/project/cachonomics/settings/publishing/> add a
-   GitHub trusted publisher with:
-   - owner `Rantax-Shavesh`, repository `cachonomics`
-   - workflow filename `release.yml`
-   - environment `pypi`
-2. The GitHub environment `pypi` already exists on the repository (created
-   2026-12-29); keep it, or recreate it under Settings → Environments.
-3. Set the repository variable `PUBLISH_PYPI=true` (Settings → Secrets and
-   variables → Actions → Variables).
+The job first checks `https://pypi.org/pypi/cachonomics/json`: if the tag's
+version is already on PyPI it skips the upload and succeeds, so re-running a
+tag workflow is always safe.
 
-After that, pushing a `vX.Y.Z` tag publishes to PyPI automatically. Without
-the variable the tag still builds the artifacts and updates the GitHub Release.
+One-time setup (already done 2026-12-29):
 
-**Status 2026-12-29:** `v0.3.1` (wheel + sdist) was published to PyPI manually
-with the project token from the drop file (`uv publish`), so PyPI now serves
-`0.3.1`; `pipx install cachonomics` / `uvx cachonomics` pick it up. `v0.3.0` is
-GitHub-Release-only (superseded by `0.3.1`). Trusted publishing is still not
-configured on the PyPI project, so the tag-triggered `publish-pypi` job stays
-skipped until step 1 above is done. Until then, publish each release manually
-with `uv publish` (below), or configure trusted publishing once and set
-`PUBLISH_PYPI=true` for automatic tag releases.
+1. Secret `PYPI_API_TOKEN` = a project-scoped PyPI token (`pypi-...`), set with
+   `gh secret set PYPI_API_TOKEN` (never committed; the local copy lives in
+   `D:\Temp\opencode\pypi-token.txt`).
+2. Repository variable `PUBLISH_PYPI=true`.
+3. GitHub environment `pypi` exists on the repository.
+
+Optional alternative to the token: on
+<https://pypi.org/manage/project/cachonomics/settings/publishing/> add a
+GitHub trusted publisher (owner `Rantax-Shavesh`, repository `cachonomics`,
+workflow filename `release.yml`, environment `pypi`), then remove the
+`PYPI_API_TOKEN` secret so the job uses OIDC.
+
+**Status 2026-12-29:** `v0.3.1` (wheel + sdist) is live on PyPI (published
+with the project token via `uv publish`); `pipx install cachonomics` / `uvx
+cachonomics` pick it up. `v0.3.0` is GitHub-Release-only (superseded by
+`0.3.1`). With `PYPI_API_TOKEN` + `PUBLISH_PYPI=true` the next `vX.Y.Z` tag
+publishes automatically.
 
 ### Manual fallback
 
-If the PyPI side is not set up, upload from a machine that holds a project
-token. On this machine the agreed drop file is
-`D:\Temp\opencode\pypi-token.txt` (the project token is stored there - keep it
-secret, never commit it): put the token (`pypi-...`, nothing else, no quotes)
-in that file, then run:
+Upload from a machine that holds a project token. On this machine the agreed
+drop file is `D:\Temp\opencode\pypi-token.txt` (the project token is stored
+there - keep it secret, never commit it): put the token (`pypi-...`, nothing
+else, no quotes) in that file, then run:
 
 ```console
 uv build
