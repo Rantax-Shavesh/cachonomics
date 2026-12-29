@@ -116,8 +116,9 @@ Word count of the essay: **318 words** (whitespace-separated tokens, verified
 
 ## 5. Pre-submit checklist
 
-- [ ] `v0.3.1` is live on GitHub Releases (and PyPI — see `RELEASING.md`).
-- [ ] README demo screenshot, `--github` docs and launch copy are on `main`.
+- [x] `v0.3.1` is live on GitHub Releases and PyPI (published 2026-12-29;
+      `pipx install cachonomics` installs 0.3.1).
+- [x] README demo screenshot, `--github` docs and launch copy are on `main`.
 - [ ] You meet the general requirements you must confirm (18+, eligible
       residence, not Anthropic staff/household).
 - [ ] Paste the planned-use answer (section 3) and the ≤ 500-word essay

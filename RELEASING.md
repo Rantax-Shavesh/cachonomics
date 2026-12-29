@@ -39,19 +39,22 @@ It is opt-in because the trusted publisher has to be configured on PyPI once:
 After that, pushing a `vX.Y.Z` tag publishes to PyPI automatically. Without
 the variable the tag still builds the artifacts and updates the GitHub Release.
 
-**Status 2026-12-29:** the `v0.3.0` tag run attempted the publish job once;
-PyPI rejected the OIDC token exchange because no trusted publisher is
-configured for the project yet, so neither `0.3.0` nor `0.3.1` is on PyPI
-(0.2.0 is still the latest there; both are attached to their GitHub Releases).
-Once step 1 is done on PyPI, either re-run the Release workflow for the latest
-tag (`v0.3.1`) with `PUBLISH_PYPI=true` or upload manually with `uv publish`.
+**Status 2026-12-29:** `v0.3.1` (wheel + sdist) was published to PyPI manually
+with the project token from the drop file (`uv publish`), so PyPI now serves
+`0.3.1`; `pipx install cachonomics` / `uvx cachonomics` pick it up. `v0.3.0` is
+GitHub-Release-only (superseded by `0.3.1`). Trusted publishing is still not
+configured on the PyPI project, so the tag-triggered `publish-pypi` job stays
+skipped until step 1 above is done. Until then, publish each release manually
+with `uv publish` (below), or configure trusted publishing once and set
+`PUBLISH_PYPI=true` for automatic tag releases.
 
 ### Manual fallback
 
 If the PyPI side is not set up, upload from a machine that holds a project
 token. On this machine the agreed drop file is
-`D:\Temp\opencode\pypi-token.txt` (currently 0 bytes): put the token
-(`pypi-...`, nothing else, no quotes) in that file, then run:
+`D:\Temp\opencode\pypi-token.txt` (the project token is stored there - keep it
+secret, never commit it): put the token (`pypi-...`, nothing else, no quotes)
+in that file, then run:
 
 ```console
 uv build
@@ -60,7 +63,8 @@ uv publish --token "$(cat /d/Temp/opencode/pypi-token.txt)"   # Git Bash
 
 ```powershell
 uv build
-uv publish --token (Get-Content D:\Temp\opencode\pypi-token.txt -Raw).Trim()
+$env:UV_PUBLISH_TOKEN = (Get-Content D:\Temp\opencode\pypi-token.txt -Raw).Trim()
+uv publish
 ```
 
 Publish the version in `pyproject.toml`/`__version__` (currently 0.3.1). A

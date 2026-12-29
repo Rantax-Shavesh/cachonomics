@@ -37,6 +37,12 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   `v0.3.1` carries `cachonomics-0.3.1.tar.gz` + `cachonomics-0.3.1-py3-none-any.whl`;
   the tag-triggered `Release` run is green (PyPI job skipped, still awaiting the
   PyPI-side trusted-publisher step).
+- 2026-12-29: PyPI `0.3.1` published (wheel + sdist, 42657 B / 57671 B) with the
+  project token from `D:\Temp\opencode\pypi-token.txt` via `uv publish`.
+  `pipx install cachonomics` and `uvx cachonomics` now install 0.3.1
+  (`uv run --with cachonomics==0.3.1 cachonomics --version` -> 0.3.1). Trusted
+  publishing is still unconfigured, so each future release needs either a manual
+  `uv publish` or the one-time PyPI trusted-publisher setup in `RELEASING.md`.
 - Claude for Open Source: none of the numeric Maintainer Track thresholds are
   met yet (2 stars, ~225 PyPI downloads/month, 1 contributor, 0 external
   merged PRs). The only honest route now is the discretionary **Ecosystem
