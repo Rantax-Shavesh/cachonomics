@@ -14,7 +14,7 @@
 >
 > So I built a tool to see exactly where my AI coding-agent cache spend was going — and to fail CI when it gets worse.
 >
-> cachonomics - prompt-cache forensics for Claude Code, Codex, Gemini CLI and OpenCode sessions. Free, MIT, zero deps.
+> cachonomics - prompt-cache forensics for Claude Code, Codex, Gemini CLI, Cline and OpenCode sessions. Free, MIT, zero deps.
 
 **2 — The problem**
 > If you use Claude Code or Codex, most of your prompt is (or should be) served from cache.
@@ -56,7 +56,7 @@
 > Clearing up expectations:
 >
 > • Not an Anthropic product — independent, community tooling
-> • v0.4.0, new, niche on purpose
+> • v0.5.0, new, niche on purpose
 > • Doesn't touch your API keys or send anything anywhere
 >
 > It's one job: make cache efficiency visible and gateable.
@@ -94,7 +94,7 @@
 >
 > The part I'd point a team lead at: it ships with CI guardrails. Flags like `--fail-over-budget` and `--fail-over-waste` make the build fail when cache efficiency regresses past a threshold — cost control treated the same way we treat test coverage. A GitHub Action and pre-commit hook are included.
 >
-> It outputs a terminal report, Markdown for CI summaries, inline GitHub Actions annotations (`--github`), and JSON for your own tooling. It is a new, independent community tool (v0.4.0) - not affiliated with or endorsed by Anthropic.
+> It outputs a terminal report, Markdown for CI summaries, inline GitHub Actions annotations (`--github`), and JSON for your own tooling. It is a new, independent community tool (v0.5.0) - not affiliated with or endorsed by Anthropic.
 >
 > Repo: https://github.com/Rantax-Shavesh/cachonomics
 >
@@ -114,7 +114,7 @@
 5. **What I found** — [YOUR NUMBER: e.g., X% of tokens were re-processed because of Y]. Include one *surprising* cache-break cause and what it meant in practice.
 6. **Fixing the biggest leak** — what I changed in my workflow/config after seeing the report, and the before/after with real numbers.
 7. **Wiring it into CI** — step-by-step: `--fail-over-budget` / `--fail-over-waste` in a GitHub Action, showing the Markdown output in a job summary, and the pre-commit hook. Include the failing-build screenshot when the gate trips.
-8. **Honest limitations** - v0.4.0, niche, transcript/CSV/SQLite input only, not an Anthropic product; estimates are estimates.
+8. **Honest limitations** - v0.5.0, niche, transcript/CSV/SQLite input only, not an Anthropic product; estimates are estimates.
 9. **Wrap-up + repo link** — CTA to run it on your own transcripts and share what it finds.
 
 **Intro (paste-ready)**
@@ -146,7 +146,7 @@
 >
 > The feature I found most useful is CI gating: `--fail-over-budget USD` and `--fail-over-waste USD` make the process exit non-zero when cache spend or waste crosses a threshold, so a regression in prompt-cache efficiency fails the build like a broken test would. A GitHub Action and pre-commit hook are included.
 >
-> Honest context: this is v0.4.0, new and niche - about a week old, single maintainer. It is independent community tooling, not affiliated with or endorsed by Anthropic. The cost figures are estimates derived from public pricing applied to transcript token counts, not billing data.
+> Honest context: this is v0.5.0, new and niche - about a week old, single maintainer. It is independent community tooling, not affiliated with or endorsed by Anthropic. The cost figures are estimates derived from public pricing applied to transcript token counts, not billing data.
 >
 > I'd genuinely appreciate feedback on: whether the "why caches broke" breakdown is actionable, and whether the CI threshold approach feels right for teams running agents in pipelines.
 >
@@ -168,7 +168,7 @@
 > **Why it fits this list:** it's developer tooling for Claude Code users focused on cost visibility, and it ships a GitHub Action + `--fail-over-budget` / `--fail-over-waste` CI gates so teams can fail builds on cache-efficiency regressions.
 >
 > **Honesty notes:**
-> - v0.4.0, early-stage, community project - not affiliated with or endorsed by Anthropic.
+> - v0.5.0, early-stage, community project - not affiliated with or endorsed by Anthropic.
 > - No fabricated metrics; the README states current adoption plainly.
 > - Listed alphabetically per the repo's conventions; happy to adjust placement or wording to match the list's style.
 
@@ -196,7 +196,7 @@
 >
 > It also has CI gates (`--fail-over-budget`, `--fail-over-waste`) that exit non-zero when spend/waste crosses a threshold, if you run agents in pipelines.
 >
-> Full context, honestly stated: it's v0.4.0, MIT, independent - not an Anthropic product, and the dollar figures are estimates from token counts, not billing data. Install is `pip install cachonomics` if you want to poke at it, but genuinely no pressure — even just being curious about your own cache-hit rate is worth a look.
+> Full context, honestly stated: it's v0.5.0, MIT, independent - not an Anthropic product, and the dollar figures are estimates from token counts, not billing data. Install is `pip install cachonomics` if you want to poke at it, but genuinely no pressure — even just being curious about your own cache-hit rate is worth a look.
 >
 > If anyone runs it and the "why" breakdown looks wrong or misleading, I'd really value issue reports. That's the part I most want to get right.
 
@@ -210,7 +210,7 @@
 2. **No astroturfing.** No fake accounts praising the tool, no "just discovered this, wow!" from alt accounts, no seeding fake testimonials. If someone genuinely discovers it, great — never manufacture the appearance of it.
 3. **No fabricated metrics.** Never claim user counts, download numbers, "thousands of developers," or savings stats that didn't come from a real run. Only the real numbers you have.
 4. **No Anthropic-adjacency overreach.** Never say "official," "endorsed by," or "partnered with" anything. Always: independent, community tooling. Don't use Anthropic's logo or imply it in branding.
-5. **No overclaiming.** It's a v0.4.0 niche tool. Say "helps you see and gate cache waste" — not "revolutionary," "game-changing," or "10x your costs."
+5. **No overclaiming.** It's a v0.5.0 niche tool. Say "helps you see and gate cache waste" — not "revolutionary," "game-changing," or "10x your costs."
 6. **No link-dropping spam.** On Reddit/HN: participate first, disclose the tool is yours, offer value (the analysis method) even to non-users. One honest post per community, not ten.
 7. **No engagement-bait editing later.** Don't silently swap in fake numbers or delete honest limitations after traction. If you update claims, they must trace to real data.
 8. **No review/comment incentives.** No "star our repo and get X," no raffles for upvotes, no paying reviewers.
@@ -252,7 +252,7 @@ disclosure everywhere ("this is mine", "not affiliated with Anthropic").
 1. ✅ Working public repo + clear README — done.
 2. ⬜ **2–3 screenshots or a short GIF of the terminal report** (the colored cache-break output is the hook). Can be generated from a real run.
 3. [x] One tagline + 60-word description - in the sections above.
-4. [x] Version references in the copy above are current (v0.4.0).
+4. [x] Version references in the copy above are current (v0.5.0).
 5. ⬜ Cluster Tier 1 + Tier 2 into one 24–48h launch window; reply to every comment.
 
 ### Suggested sequence (low spam-risk, builds momentum)

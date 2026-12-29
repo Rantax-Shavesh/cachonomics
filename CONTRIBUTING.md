@@ -52,7 +52,8 @@ Maintainers: see [RELEASING.md](RELEASING.md) for the bump, tag and PyPI steps.
 
 ## Good first issues
 
-- The OpenCode source adapter landed (`src/cachonomics/sources/opencode.py`)
-  and the Gemini CLI adapter followed (`src/cachonomics/sources/gemini.py`);
-  check the issue tracker for new ideas (e.g. Cline / Roo Code), or add an
-  adapter for another agent's transcript format following the steps above.
+- The OpenCode source adapter landed (`src/cachonomics/sources/opencode.py`),
+  the Gemini CLI adapter followed (`src/cachonomics/sources/gemini.py`), and
+  the Cline / Roo Code adapter landed (`src/cachonomics/sources/cline.py`);
+  check the issue tracker for new ideas, or add an adapter for another agent's
+  transcript format following the steps above.
