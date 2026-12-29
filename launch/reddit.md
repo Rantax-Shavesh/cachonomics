@@ -35,8 +35,11 @@ Install and run (reads ~/.claude/projects by default):
     pipx install cachonomics
     cachonomics report
 
-It also runs in CI (--json / --markdown), and there's a GitHub Action and a
-pre-commit hook in the repo. Zero dependencies, everything stays local.
+It also runs in CI: --markdown for the job summary, --github for inline
+annotations, --fail-over-waste / --fail-over-budget to fail the build, plus a
+GitHub Action and a pre-commit hook in the repo. Codex CLI rollouts, OpenCode's
+local store and CSV exports work too. Zero dependencies, everything stays
+local. Screenshot of the report: launch/demo/terminal-report.png in the repo.
 
 repo: https://github.com/Rantax-Shavesh/cachonomics
 
@@ -62,14 +65,16 @@ because a tool result changed the prefix 60 seconds ago".
 
 I wrote cachonomics to close that gap:
 
-- parses Claude Code JSONL (or CSV exports)
+- parses Claude Code JSONL, Codex CLI rollouts, OpenCode's local SQLite store,
+  or CSV exports
 - reconstructs actual prompt chains from the parentUuid tree - parallel
   subagents, rewinds and branches are analyzed separately, they never get
   paired with each other
 - flags requests whose cache was bypassed, classifies each break as
   expired / invalidated / compacted, prices the damage with a configurable
   price table, and records the last tool call before the break
-- outputs text, JSON or Markdown, so it works in CI too
+- outputs text, JSON, Markdown or inline GitHub Actions annotations
+  (--github), plus --fail-over-budget / --fail-over-waste CI gates
 
     pipx install cachonomics
     cachonomics report ~/.claude/projects --since 2026-12-01
@@ -79,5 +84,5 @@ https://github.com/Rantax-Shavesh/cachonomics
 
 The heuristics are documented in the README - a transcript can't prove *why*
 a cache missed, so treat the causes as evidence-based labels, not facts.
-Happy to hear ideas for other formats (Codex rollout files are next).
+Happy to hear ideas for other agent formats to support next.
 ```

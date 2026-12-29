@@ -17,8 +17,24 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   new accounts. Revisit after the account has some activity.
 - awesome-claude-code: eligible only after 14 days on the default branch or
   100 stars, and the recommendation form must be submitted by a human via
-  the web UI.
-- Pending: blog cross-posts (dev.to etc.), more awesome lists.
+  the web UI. First commit `cad5335` was 2026-12-23, so the 14-day gate opens
+  2027-01-06.
+- 2026-12-27: `v0.2.0` released (PyPI + GitHub Release): Codex CLI adapter,
+  `--fail-over-budget` / `--fail-over-waste` CI gates, `--quiet`, terminal
+  width awareness. PRs #1–#7 merged.
+- 2026-12-28: `--github` inline annotations (PR #8, with output sanitization)
+  and the OpenCode SQLite adapter (PR #9) merged to `main`.
+- 2026-12-29: `v0.3.0` release: `--github` + OpenCode adapter, demo screenshot
+  in README/Pages, refreshed launch copy, tag-triggered `Release` workflow
+  (sdist + wheel attached to the GitHub Release; PyPI trusted publishing is
+  opt-in via `RELEASING.md`).
+- Claude for Open Source: none of the numeric Maintainer Track thresholds are
+  met yet (2 stars, ~225 PyPI downloads/month, 1 contributor, 0 external
+  merged PRs). The only honest route now is the discretionary **Ecosystem
+  Impact Track**; draft application in `launch/CLAUDE_FOR_OPEN_SOURCE.md`
+  (the user must submit it via GitHub OAuth).
+- Pending: blog cross-posts (dev.to etc.), more awesome lists, community
+  posts from the user's accounts.
 
 ## Overnight automation (set up 2026-12-23)
 
@@ -79,10 +95,11 @@ adjectives.
 
 ## Six-week checklist
 
-- [ ] Repo public, CI green on the first push
-- [ ] `v0.1.0` released and on PyPI
+- [x] Repo public, CI green on the first push
+- [x] `v0.1.0` released and on PyPI (2026-12-23)
 - [ ] 3 community posts with real engagement
 - [ ] 10 external users tried it
 - [ ] 5 issues answered, 1 external PR merged
-- [ ] `0.2.0` shipped with one requested feature
-- [ ] Application submitted, repo still active for the whole program period
+- [x] `0.2.0` shipped with one requested feature (2026-12-27)
+- [x] `0.3.0` shipped: `--github` annotations + OpenCode adapter + Release workflow (2026-12-29)
+- [ ] Application submitted (draft: `launch/CLAUDE_FOR_OPEN_SOURCE.md`), repo still active for the whole program period

@@ -23,21 +23,25 @@ one aggregate number.
 ## What a break looks like
 
 ```
-request 1  ████████████ 21,000 prompt  -> cache write 20,000
-request 2  ████████████ 21,600 prompt  -> cache read 21,000    (warm)
+request 1   ##########  21,000 prompt  -> cache write 20,000
+request 2   ##########  21,600 prompt  -> cache read 21,000    (warm)
    ... 12 minutes idle ...
-request 3  ████████████ 22,800 prompt  -> cache read 0         <- break
+request 3   ##########  22,800 prompt  -> cache read 0         <- break
 ```
 
 Request 3 re-processed ~21,000 tokens that had been cached. At $3/M input
 versus $0.30/M cached, that break alone cost ~$0.06 - more than ten warm
 requests would have.
 
+![cachonomics terminal report](demo/terminal-report.png)
+
 ## Seeing your own breaks
 
 Claude Code transcripts already contain the numbers (`cache_read`,
 `cache_creation` and `input` tokens per request), so I wrote
-[cachonomics](https://github.com/Rantax-Shavesh/cachonomics) to read them:
+[cachonomics](https://github.com/Rantax-Shavesh/cachonomics) to read them -
+along with Codex CLI rollouts, OpenCode's local SQLite store (`opencode.db`)
+and CSV exports:
 
 ```console
 pipx install cachonomics
@@ -56,6 +60,23 @@ requests whose cache was bypassed. Each break gets:
 The cause labels are evidence-based heuristics - a transcript can't prove
 *why* a cache missed - but the dollar math is straightforward, and the
 patterns are actionable.
+
+## Put a gate on it
+
+A report is nice; a failing build is better. Two flags turn the report into a
+CI check:
+
+```console
+cachonomics report --fail-over-waste 1     # exit 1 if breaks wasted more than $1
+cachonomics report --fail-over-budget 5    # exit 1 if estimated cost exceeds $5
+```
+
+Wire that into the composite GitHub Action (it adds the Markdown report to
+the job summary) or the pre-commit hook. If you want the breaks on the pull
+request itself, `cachonomics report --github` prints one `::warning::`
+workflow command per break plus a `::notice::` summary - transcript-derived
+values are sanitized and percent-encoded so a crafted transcript cannot
+inject commands. `--json` is there for your own dashboards.
 
 ## Habits that keep the cache warm
 

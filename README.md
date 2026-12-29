@@ -9,9 +9,11 @@
 
 Zero dependencies. Runs offline on the transcripts already on your disk.
 
+![cachonomics terminal report](launch/demo/terminal-report.png)
+
 ```console
 $ cachonomics report
-cachonomics 0.1.0 · 2 session(s) · 6 request(s)
+cachonomics 0.3.0 · 2 session(s) · 6 request(s)
 
 tokens             cost
   prompt        115.8k     total     $0.285
@@ -90,6 +92,9 @@ cat transcript.jsonl | cachonomics report -
 cachonomics report --markdown > report.md
 cachonomics report --json | jq .totals
 
+# GitHub Actions: one warning annotation per cache break + a summary notice
+cachonomics report --github
+
 # filter and tune
 cachonomics report --since 2026-12-01 --session 2e6d
 cachonomics report --ttl 3600 --min-break-tokens 2048
@@ -156,7 +161,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Rantax-Shavesh/cachonomics@v0.2.0
+      - uses: Rantax-Shavesh/cachonomics@v0.3.0
         with:
           path: transcripts/
           # optional CI gate, passed through to `cachonomics report`
@@ -165,11 +170,13 @@ jobs:
 
 The action step tolerates exit code `1` (no data, an input error, or a gate) so the summary still lands, and fails the job on exit code `2` (bad usage).
 
+Prefer inline annotations over a job summary? Run the CLI directly - `cachonomics report transcripts/ --github` prints one `::warning::` workflow command per cache break (up to `--top`) and a `::notice::` summary, so breaks appear on the pull request that produced the transcript. Transcript-derived values (session id, tool name) are sanitized and percent-encoded, so a crafted transcript cannot inject extra commands.
+
 pre-commit:
 
 ```yaml
 - repo: https://github.com/Rantax-Shavesh/cachonomics
-  rev: v0.2.0
+  rev: v0.3.0
   hooks:
     - id: cachonomics
 ```
