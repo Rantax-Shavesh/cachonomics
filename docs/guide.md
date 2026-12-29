@@ -123,10 +123,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Rantax-Shavesh/cachonomics@v0.3.0
+      - uses: Rantax-Shavesh/cachonomics@v0.3.1
         with:
           path: transcripts/
           args: --fail-over-waste 1
+          annotations: true
 ```
 
 ## Habits that keep the cache warm

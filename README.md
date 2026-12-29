@@ -13,7 +13,7 @@ Zero dependencies. Runs offline on the transcripts already on your disk.
 
 ```console
 $ cachonomics report
-cachonomics 0.3.0 · 2 session(s) · 6 request(s)
+cachonomics 0.3.1 · 2 session(s) · 6 request(s)
 
 tokens             cost
   prompt        115.8k     total     $0.285
@@ -153,7 +153,7 @@ Unknown models are reported as tokens only (`extra: ?`), never guessed. Keys mat
 
 ## In CI
 
-GitHub Action (adds the Markdown report to the job summary):
+GitHub Action (adds the Markdown report to the job summary; set `annotations: true` to also emit inline annotations):
 
 ```yaml
 jobs:
@@ -161,22 +161,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Rantax-Shavesh/cachonomics@v0.3.0
+      - uses: Rantax-Shavesh/cachonomics@v0.3.1
         with:
           path: transcripts/
           # optional CI gate, passed through to `cachonomics report`
           args: --fail-over-waste 1
+          # also emit one ::warning:: annotation per cache break + a summary ::notice::
+          annotations: true
 ```
 
-The action step tolerates exit code `1` (no data, an input error, or a gate) so the summary still lands, and fails the job on exit code `2` (bad usage).
+The action step tolerates exit code `1` (no data, an input error, or a gate) so the summary still lands, and fails the job on exit code `2` (bad usage). Inputs reach the script through environment variables, so shell metacharacters in a path cannot inject commands (`args` is still word-split and must come from a trusted workflow author).
 
-Prefer inline annotations over a job summary? Run the CLI directly - `cachonomics report transcripts/ --github` prints one `::warning::` workflow command per cache break (up to `--top`) and a `::notice::` summary, so breaks appear on the pull request that produced the transcript. Transcript-derived values (session id, tool name) are sanitized and percent-encoded, so a crafted transcript cannot inject extra commands.
+Annotations via the action use `--github`: one `::warning::` workflow command per cache break (up to `--top`) plus a `::notice::` summary, so breaks appear on the pull request that produced the transcript. Transcript-derived values (session id, tool name) are sanitized and percent-encoded, so a crafted transcript cannot inject extra commands. You can also run `cachonomics report transcripts/ --github` directly if you install the CLI in a step yourself.
 
 pre-commit:
 
 ```yaml
 - repo: https://github.com/Rantax-Shavesh/cachonomics
-  rev: v0.3.0
+  rev: v0.3.1
   hooks:
     - id: cachonomics
 ```
