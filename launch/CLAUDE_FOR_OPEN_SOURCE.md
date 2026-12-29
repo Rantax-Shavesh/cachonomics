@@ -123,9 +123,16 @@ Word count of the essay: **318 words** (whitespace-separated tokens, verified
 - [x] README demo screenshot, `--github` docs and launch copy are on `main`.
 - [ ] You meet the general requirements you must confirm (18+, eligible
       residence, not Anthropic staff/household).
-- [ ] Paste the planned-use answer (section 3) and the ≤ 500-word essay
-      (section 4) into https://claude.com/open-source-max after signing in with
-      GitHub (`Rantax-Shavesh`).
+- [x] Form at https://claude.com/open-source-max filled in the browser on
+      2026-12-29 (Shavesh Kumar / shaveshkumar00@gmail.com, reach-and-impact
+      essay from section 4, planned-use answer from section 3, repo/PyPI links
+      in "Other info").
+- [ ] **Blocked (user step):** the "Select repo on GitHub" OAuth is rejected -
+      GitHub disables the Authorize button ("You can't perform that action at
+      this time") behind its 2FA-required banner. Enable 2FA at
+      https://github.com/settings/security, then click "Select repo on GitHub"
+      → Authorize → Submit on the still-open, pre-filled form. Do not submit
+      twice.
 - [ ] Keep shipping visible activity (releases, issues, posts) — approval can
       take time and the repo is checked in public.
 - [ ] Do **not** submit more than once; duplicates may be disregarded.

@@ -61,11 +61,25 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   again fully automatic (Release run `52459989060`: build, `Publish to PyPI`,
   attach all SUCCESS). PyPI serves `0.5.0` (whl 47498 B, sdist 62605 B).
   198 tests (11 new). Issues #11 and #12 are now both closed.
+- 2026-12-29 (distribution + application attempt, in the user's logged-in
+  browser sessions): X post for v0.5.0 is live -
+  https://x.com/Rantaxboy/status/2137792778625233123 - and a LinkedIn post
+  ("Your post was successful") went out from the same session. Reddit
+  (u/Hiest_Emperor) and Hacker News (same account, karma 1, ~12 days old) are
+  karma-gated: r/ClaudeAI needs 100+ karma and HN limits Show HNs from new
+  accounts, so nothing was posted there (a post would be auto-removed and
+  could flag the account). The Claude for Open Source form at
+  https://claude.com/open-source-max is filled in (name, email, reach/impact,
+  planned use, other info) but **submission is blocked at the "Select repo on
+  GitHub" step**: GitHub disables the OAuth Authorize button ("You can't
+  perform that action at this time") behind its 2FA-required banner, so the
+  user must enable 2FA on the GitHub account; the form stays filled for the
+  final Authorize + Submit.
 - Claude for Open Source: none of the numeric Maintainer Track thresholds are
   met yet (2 stars, ~225 PyPI downloads/month, 1 contributor, 0 external
   merged PRs). The only honest route now is the discretionary **Ecosystem
   Impact Track**; draft application in `launch/CLAUDE_FOR_OPEN_SOURCE.md`
-  (the user must submit it via GitHub OAuth).
+  (form pre-filled in the browser; final submit needs GitHub 2FA enabled).
 - Pending: blog cross-posts (dev.to etc.), more awesome lists, community
   posts from the user's accounts.
 
