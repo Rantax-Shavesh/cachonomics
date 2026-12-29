@@ -31,13 +31,19 @@ It is opt-in because the trusted publisher has to be configured on PyPI once:
    - owner `Rantax-Shavesh`, repository `cachonomics`
    - workflow filename `release.yml`
    - environment `pypi`
-2. In the GitHub repo, create the environment `pypi` (Settings →
-   Environments) if it does not exist yet.
+2. The GitHub environment `pypi` already exists on the repository (created
+   2026-12-29); keep it, or recreate it under Settings → Environments.
 3. Set the repository variable `PUBLISH_PYPI=true` (Settings → Secrets and
    variables → Actions → Variables).
 
 After that, pushing a `vX.Y.Z` tag publishes to PyPI automatically. Without
 the variable the tag still builds the artifacts and updates the GitHub Release.
+
+**Status 2026-12-29:** the `v0.3.0` tag run attempted the publish job once;
+PyPI rejected the OIDC token exchange because no trusted publisher is
+configured for the project yet, so `v0.3.0` is not on PyPI (0.2.0 is still the
+latest there). Once step 1 is done on PyPI, either re-run the Release workflow
+for `v0.3.0` with `PUBLISH_PYPI=true` or upload manually with `uv publish`.
 
 ### Manual fallback
 

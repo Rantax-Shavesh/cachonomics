@@ -24,10 +24,13 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   width awareness. PRs #1–#7 merged.
 - 2026-12-28: `--github` inline annotations (PR #8, with output sanitization)
   and the OpenCode SQLite adapter (PR #9) merged to `main`.
-- 2026-12-29: `v0.3.0` release: `--github` + OpenCode adapter, demo screenshot
-  in README/Pages, refreshed launch copy, tag-triggered `Release` workflow
-  (sdist + wheel attached to the GitHub Release; PyPI trusted publishing is
-  opt-in via `RELEASING.md`).
+- 2026-12-29: `v0.3.0` released: `--github` + OpenCode adapter, demo screenshot
+  in README/Pages, refreshed launch copy, tag-triggered `Release` workflow.
+  GitHub Release `v0.3.0` carries `cachonomics-0.3.0.tar.gz` and
+  `cachonomics-0.3.0-py3-none-any.whl`. **Not on PyPI yet** (still 0.2.0):
+  trusted publishing is not configured on the PyPI project, so the OIDC publish
+  job was rejected; see `RELEASING.md` (one PyPI-side step + `PUBLISH_PYPI=true`,
+  or `uv publish` with a token).
 - Claude for Open Source: none of the numeric Maintainer Track thresholds are
   met yet (2 stars, ~225 PyPI downloads/month, 1 contributor, 0 external
   merged PRs). The only honest route now is the discretionary **Ecosystem
