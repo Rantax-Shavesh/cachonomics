@@ -10,7 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 - `Action smoke` workflow: runs the local composite GitHub Action on the
   synthetic fixture with `annotations: true` on every pull request and push to
-  `main`, and asserts that the Markdown job summary was written.
+  `main`, then asserts the `--github` annotation lines and the Markdown report
+  the action depends on.
 
 ## [0.3.1] - 2026-12-29
 
