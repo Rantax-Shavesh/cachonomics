@@ -12,7 +12,8 @@ sessions with [cachonomics](https://github.com/Rantax-Shavesh/cachonomics).
 
 ## The four counters
 
-Most agent transcripts (Claude Code, Codex CLI, OpenCode) record four numbers
+Most agent transcripts (Claude Code, Codex CLI, Gemini CLI, OpenCode) record
+four numbers
 per request:
 
 | Counter | What it means | Typical price vs. base input |
@@ -123,7 +124,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Rantax-Shavesh/cachonomics@v0.3.2
+      - uses: Rantax-Shavesh/cachonomics@v0.4.0
         with:
           path: transcripts/
           args: --fail-over-waste 1

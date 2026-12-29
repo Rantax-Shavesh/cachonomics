@@ -1,0 +1,11 @@
+{"sessionId":"gem-session-1","projectHash":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","startTime":"2026-11-15T10:18:51.708Z","lastUpdated":"2026-11-15T10:26:55.100Z","kind":"main"}
+{"id":"u1","timestamp":"2026-11-15T10:25:42.328Z","type":"user","content":[{"text":"hello"}]}
+{"id":"m1","timestamp":"2026-11-15T10:25:44.737Z","type":"gemini","content":"","thoughts":[],"tokens":{"input":11018,"output":81,"cached":2029,"thoughts":126,"tool":0,"total":11225},"model":"gemini-3.5-flash-lite"}
+{"$set":{"lastUpdated":"2026-11-15T10:25:44.770Z"}}
+{"id":"m1","timestamp":"2026-11-15T10:25:44.737Z","type":"gemini","content":"","thoughts":[],"tokens":{"input":11018,"output":81,"cached":2029,"thoughts":126,"tool":0,"total":11225},"model":"gemini-3.5-flash-lite","toolCalls":[{"id":"t1","name":"write_file","status":"success"}]}
+{"id":"u2","timestamp":"2026-11-15T10:26:07.639Z","type":"user","content":[{"text":"next"}]}
+{"id":"m2","timestamp":"2026-11-15T10:26:11.481Z","type":"gemini","content":"","thoughts":[],"tokens":{"input":11398,"output":46,"cached":8108,"thoughts":43,"tool":0,"total":11487},"model":"gemini-3.5-flash-lite"}
+{"id":"u3","timestamp":"2026-11-15T10:26:52.623Z","type":"user","content":[{"text":"last"}]}
+{"id":"m3","timestamp":"2026-11-15T10:26:54.770Z","type":"gemini","content":"","thoughts":[],"tokens":{"input":11608,"output":152,"cached":8102,"thoughts":115,"tool":0,"total":11875},"model":"gemini-3.5-flash-lite"}
+{"id":"e1","timestamp":"2026-11-15T10:26:54.900Z","type":"error","content":"boom"}
+{"id":"m4","timestamp":"2026-11-15T10:26:55.100Z","type":"gemini","content":"","thoughts":[],"tokens":{"input":100,"output":10,"cached":40,"thoughts":0,"tool":120,"total":230},"model":"gemini-3.5-flash-lite"}

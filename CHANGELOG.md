@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-29
+
+### Added
+
+- Gemini CLI adapter (`src/cachonomics/sources/gemini.py`): reads
+  `~/.gemini/tmp/<hash>/chats/session-*.jsonl` session files. Per-request
+  usage maps the Gemini API `usageMetadata` counters onto the model: cached
+  tokens are subtracted from the (cached-inclusive) prompt, `tool` tokens count
+  as uncached input, `thoughts` count as output; streaming updates of the same
+  record id are de-duplicated. Registered ahead of the Claude adapter, which
+  would otherwise claim Gemini files (both are `.jsonl` and both carry
+  `sessionId`). Stdin detection recognizes Gemini metadata/gemini-token records.
+
 ## [0.3.2] - 2026-12-29
 
 ### Added
