@@ -41,9 +41,10 @@ the variable the tag still builds the artifacts and updates the GitHub Release.
 
 **Status 2026-12-29:** the `v0.3.0` tag run attempted the publish job once;
 PyPI rejected the OIDC token exchange because no trusted publisher is
-configured for the project yet, so `v0.3.0` is not on PyPI (0.2.0 is still the
-latest there). Once step 1 is done on PyPI, either re-run the Release workflow
-for `v0.3.0` with `PUBLISH_PYPI=true` or upload manually with `uv publish`.
+configured for the project yet, so neither `0.3.0` nor `0.3.1` is on PyPI
+(0.2.0 is still the latest there; both are attached to their GitHub Releases).
+Once step 1 is done on PyPI, either re-run the Release workflow for the latest
+tag (`v0.3.1`) with `PUBLISH_PYPI=true` or upload manually with `uv publish`.
 
 ### Manual fallback
 
