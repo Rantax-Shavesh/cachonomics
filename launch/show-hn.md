@@ -22,11 +22,17 @@ model switch - invalidates them. When that happens, the entire context is
 re-billed as fresh input or as a cache write, which costs more than input.
 One bad break in a long session can cost more than the rest of the day.
 
-cachonomics parses Claude Code JSONL transcripts (or a CSV), splits them into
-real conversation chains (subagents and rewinds included), and reports each
-cache break with its cause (expired / invalidated / compacted), the tokens
-lost, the extra dollars paid, and the last tool call before it - so patterns
-like "Bash (115)" jump out.
+cachonomics parses Claude Code JSONL transcripts, Codex CLI rollouts,
+OpenCode's local SQLite store, or a CSV. It splits them into real conversation
+chains (subagents and rewinds included) and reports each cache break with its
+cause (expired / invalidated / compacted), the tokens lost, the extra dollars
+paid, and the last tool call before it - so patterns like "Bash (115)" jump
+out.
+
+It also gates: --fail-over-waste / --fail-over-budget exit non-zero when cache
+waste or spend crosses a threshold, so a prompt-cache regression fails CI like
+a broken test. There is a GitHub Action, a pre-commit hook, and --github mode
+for inline Actions annotations.
 
 Zero dependencies, offline, MIT. Try it on your own transcripts:
 
@@ -36,8 +42,8 @@ Zero dependencies, offline, MIT. Try it on your own transcripts:
 Run against my own sessions it found real spend with prompt caching
 completely disabled - 0% cache hit - which was worth knowing on its own.
 
-Codex rollout files and other formats are on the roadmap. Feedback welcome -
-especially which transcript formats you want supported next.
+Other transcript formats are on the roadmap. Feedback welcome - especially
+which agent formats you want supported next.
 ```
 
 **Timing:** weekday mornings US Eastern (currently ~10:15 ET) are good.

@@ -23,10 +23,10 @@ aggregate number.
 ## What a break looks like
 
 ```
-request 1  ████████████ 21,000 prompt  -> cache write 20,000
-request 2  ████████████ 21,600 prompt  -> cache read 21,000    (warm)
+request 1   ##########  21,000 prompt  -> cache write 20,000
+request 2   ##########  21,600 prompt  -> cache read 21,000    (warm)
    ... 12 minutes idle ...
-request 3  ████████████ 22,800 prompt  -> cache read 0         <- break
+request 3   ##########  22,800 prompt  -> cache read 0         <- break
 ```
 
 Request 3 re-processed ~21,000 tokens that had been cached. At $3/M input
@@ -35,18 +35,22 @@ requests would have.
 
 ## Seeing your own breaks
 
-Claude Code transcripts already contain the numbers (`cache_read`,
-`cache_creation` and `input` tokens per request), so I wrote
-[cachonomics](https://github.com/Rantax-Shavesh/cachonomics) to read them:
+Agent transcripts already contain the numbers (`cache_read`, `cache_creation`
+and `input` tokens per request), so I wrote
+[cachonomics](https://github.com/Rantax-Shavesh/cachonomics) to read them.
+
+![cachonomics terminal report](demo.png)
 
 ```console
 pipx install cachonomics
 cachonomics report            # auto-detects ~/.claude/projects
 ```
 
-For each session it reconstructs the real prompt chain (subagents, branches
-and rewinds are separate chains - not one line sorted by time), then flags
-requests whose cache was bypassed. Each break gets:
+It reads Claude Code transcripts, Codex CLI rollouts, OpenCode's local SQLite
+store (`opencode.db`), and CSV exports. For each session it reconstructs the
+real prompt chain (subagents, branches and rewinds are separate chains - not
+one line sorted by time), then flags requests whose cache was bypassed. Each
+break gets:
 
 - a **cause**: `expired` (idle past the TTL), `invalidated` (prefix changed
   mid-activity), `compacted` (context was compacted) or `unknown`
@@ -56,6 +60,23 @@ requests whose cache was bypassed. Each break gets:
 The cause labels are evidence-based heuristics - a transcript can't prove
 *why* a cache missed - but the dollar math is straightforward, and the
 patterns are actionable.
+
+## Gate it in CI
+
+The part I actually care about: cache waste is now something a build can
+catch. Two flags turn the report into a gate:
+
+```console
+cachonomics report --fail-over-waste 1     # exit 1 if breaks waste more than $1
+cachonomics report --fail-over-budget 5    # exit 1 if estimated cost exceeds $5
+```
+
+There is a composite GitHub Action that drops the Markdown report into the job
+summary, and a pre-commit hook. For inline annotations on the pull request,
+`cachonomics report --github` emits one `::warning::` workflow command per
+cache break plus a `::notice::` summary, with transcript-derived values
+sanitized and percent-encoded so a crafted transcript cannot inject commands.
+`--markdown` and `--json` cover job summaries and your own dashboards.
 
 ## Habits that keep the cache warm
 

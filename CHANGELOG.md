@@ -4,10 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-29
 
 ### Added
 
+- `--github` output mode: emits GitHub Actions workflow commands - one
+  `::notice::` summary plus a `::warning::` per cache break (up to `--top`) -
+  so breaks are annotated inline in the Actions log and on the pull request.
 - OpenCode adapter: reads the local SQLite store (`opencode.db`, e.g. under
   `~/.local/share/opencode`) and parses `assistant` and `compaction` messages
   for per-request token usage. `tokens.input` is the uncached prompt, reasoning
@@ -15,6 +18,14 @@ All notable changes to this project are documented here. The format follows
   a `parent_id` become their own subagent stream, and message ids are kept so
   database copies merge instead of double counting. Directory scans now also
   pick up `*.db` files; the database is opened read-only.
+
+### Fixed
+
+- `--github` annotations sanitize transcript-derived values (session id, tool
+  name) before percent-encoding: escape sequences, control characters, bidi
+  overrides and zero-width characters are stripped and line breaks collapsed,
+  so a crafted transcript cannot pollute logs, spoof text, or inject extra
+  workflow commands.
 
 ## [0.2.0] - 2026-12-27
 

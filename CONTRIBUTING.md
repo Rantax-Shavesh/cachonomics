@@ -6,7 +6,7 @@ library, no runtime dependencies, no build step.
 ## Development setup
 
 ```console
-git clone https://github.com/your-org/cachonomics
+git clone https://github.com/Rantax-Shavesh/cachonomics
 cd cachonomics
 python -m pip install -e .
 python -m unittest discover -s tests
@@ -45,6 +45,10 @@ Python 3.10+ is supported; CI runs 3.10 through 3.13 on Linux and Windows.
   output if the change affects the numbers.
 - Update `CHANGELOG.md` under `## [Unreleased]`.
 - Commits: short imperative subject lines (`detect breaks after compaction`).
+
+## Releasing
+
+Maintainers: see [RELEASING.md](RELEASING.md) for the bump, tag and PyPI steps.
 
 ## Good first issues
 
