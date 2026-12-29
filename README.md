@@ -13,7 +13,7 @@ Zero dependencies. Runs offline on the transcripts already on your disk.
 
 ```console
 $ cachonomics report
-cachonomics 0.4.0 · 2 session(s) · 6 request(s)
+cachonomics 0.5.0 · 2 session(s) · 6 request(s)
 
 tokens             cost
   prompt        115.8k     total     $0.285
@@ -120,6 +120,7 @@ Exit codes: `0` success, `1` no data, an input error or a failed `--fail-over-bu
 | Claude Code | JSONL under `~/.claude/projects` | Main stream and each subagent are analyzed separately using the `parentUuid` tree - branches and rewinds never get paired with unrelated neighbours. Duplicate streamed entries are de-duplicated. |
 | Codex CLI | Rollout JSONL under `~/.codex/sessions` | Token counts come from `token_count` events; cached input is subtracted from input. `.zst` rollouts need `pip install cachonomics[zstd]`. |
 | Gemini CLI | Session JSONL under `~/.gemini/tmp/<hash>/chats` | Per-request `tokens` mirror the Gemini API `usageMetadata`: cached is subtracted from the prompt, `tool` tokens count as uncached input, `thoughts` as output. Streaming record updates are de-duplicated. |
+| Cline / Roo Code | `ui_messages.json` task files under `.../<extension-id>/tasks/<taskId>/` (or `~/.cline/data/tasks`) | Each `api_req_started` entry is one request. Cline buckets are disjoint; Roo Code writes `tokensIn` cache-inclusive (subtracted). Model from `modelInfo.modelId`. |
 | CSV | One request per row | Column names are matched against common aliases - see `src/cachonomics/sources/csv_source.py`. OpenAI-style `prompt_tokens` rows are handled without double counting cached tokens. |
 | OpenCode | SQLite store `opencode.db` (e.g. `~/.local/share/opencode`) | `assistant` and `compaction` messages carry per-request usage; reasoning tokens count as output. Subagent sessions (`parent_id` set) are analyzed as their own streams. The database is opened read-only - close OpenCode if its WAL has not been checkpointed. |
 
@@ -162,7 +163,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Rantax-Shavesh/cachonomics@v0.4.0
+      - uses: Rantax-Shavesh/cachonomics@v0.5.0
         with:
           path: transcripts/
           # optional CI gate, passed through to `cachonomics report`
@@ -179,7 +180,7 @@ pre-commit:
 
 ```yaml
 - repo: https://github.com/Rantax-Shavesh/cachonomics
-  rev: v0.4.0
+  rev: v0.5.0
   hooks:
     - id: cachonomics
 ```

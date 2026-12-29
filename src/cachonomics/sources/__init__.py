@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from cachonomics.model import Session
-from cachonomics.sources import claude, codex, csv_source, gemini, opencode
+from cachonomics.sources import claude, cline, codex, csv_source, gemini, opencode
 from cachonomics.sources.json_lines import load_dict
 
 Matcher = Callable[[Path], bool]
@@ -20,6 +20,7 @@ _ADAPTERS: tuple[tuple[str, Matcher, Parser], ...] = (
     (gemini.NAME, gemini.matches, gemini.parse_file),
     (claude.NAME, claude.matches, claude.parse_file),
     (codex.NAME, codex.matches, codex.parse_file),
+    (cline.NAME, cline.matches, cline.parse_file),
     (csv_source.NAME, csv_source.matches, csv_source.parse_file),
     (opencode.NAME, opencode.matches, opencode.parse_file),
 )

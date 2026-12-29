@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-29
+
+### Added
+
+- Cline / Roo Code adapter (`src/cachonomics/sources/cline.py`, issue #12):
+  reads `ui_messages.json` task files from the VS Code extension global storage
+  (`.../<extension-id>/tasks/<taskId>/`) or `~/.cline/data/tasks`. Each
+  `say: "api_req_started"` entry becomes one request from its JSON payload
+  (`tokensIn`, `tokensOut`, `cacheWrites`, `cacheReads`). The token mapping is
+  picked from the task path: Cline writes disjoint buckets, Roo Code writes
+  `tokensIn` as the cache-inclusive total (subtracted here). Model comes from
+  `modelInfo.modelId`.
+
 ## [0.4.0] - 2026-12-29
 
 ### Added
