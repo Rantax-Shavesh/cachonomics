@@ -51,6 +51,12 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   variable `PUBLISH_PYPI=true` are set; re-running a tag workflow skips the
   upload if that version is already on PyPI. `v0.3.2` content: `Action smoke`
   workflow + token-based auto-publish in `Release`.
+- 2026-12-29: `v0.4.0` released: **Gemini CLI adapter** (issue #11) +
+  auto-publish again, all by pushing the tag (Release run `52458001462`:
+  build, `Publish to PyPI`, GitHub Release attach all SUCCESS). PyPI serves
+  `0.4.0` (whl 45158 B, sdist 59639 B); clean-room install verified. 187
+  tests (15 new for the adapter). GitHub Release `v0.4.0` carries
+  `cachonomics-0.4.0.tar.gz` + `cachonomics-0.4.0-py3-none-any.whl`.
 - Claude for Open Source: none of the numeric Maintainer Track thresholds are
   met yet (2 stars, ~225 PyPI downloads/month, 1 contributor, 0 external
   merged PRs). The only honest route now is the discretionary **Ecosystem
@@ -127,4 +133,5 @@ adjectives.
 - [x] `0.3.0` shipped: `--github` annotations + OpenCode adapter + Release workflow (2026-12-29)
 - [x] `0.3.1` shipped: GitHub Action `annotations: true` + env-passed inputs (2026-12-29)
 - [x] `0.3.2` shipped: auto-publish to PyPI from the Release workflow + Action smoke CI (2026-12-29)
+- [x] `0.4.0` shipped: Gemini CLI adapter (issue #11) (2026-12-29)
 - [ ] Application submitted (draft: `launch/CLAUDE_FOR_OPEN_SOURCE.md`), repo still active for the whole program period
