@@ -57,6 +57,10 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   `0.4.0` (whl 45158 B, sdist 59639 B); clean-room install verified. 187
   tests (15 new for the adapter). GitHub Release `v0.4.0` carries
   `cachonomics-0.4.0.tar.gz` + `cachonomics-0.4.0-py3-none-any.whl`.
+- 2026-12-29: `v0.5.0` released: **Cline / Roo Code adapter** (issue #12),
+  again fully automatic (Release run `52459989060`: build, `Publish to PyPI`,
+  attach all SUCCESS). PyPI serves `0.5.0` (whl 47498 B, sdist 62605 B).
+  198 tests (11 new). Issues #11 and #12 are now both closed.
 - Claude for Open Source: none of the numeric Maintainer Track thresholds are
   met yet (2 stars, ~225 PyPI downloads/month, 1 contributor, 0 external
   merged PRs). The only honest route now is the discretionary **Ecosystem
@@ -134,4 +138,5 @@ adjectives.
 - [x] `0.3.1` shipped: GitHub Action `annotations: true` + env-passed inputs (2026-12-29)
 - [x] `0.3.2` shipped: auto-publish to PyPI from the Release workflow + Action smoke CI (2026-12-29)
 - [x] `0.4.0` shipped: Gemini CLI adapter (issue #11) (2026-12-29)
+- [x] `0.5.0` shipped: Cline / Roo Code adapter (issue #12) (2026-12-29)
 - [ ] Application submitted (draft: `launch/CLAUDE_FOR_OPEN_SOURCE.md`), repo still active for the whole program period
