@@ -1,0 +1,30 @@
+name: Action smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  summary-and-annotations:
+    name: Composite action on the fixture
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the local composite action
+        uses: ./
+        with:
+          path: tests/fixtures/claude_session.jsonl
+          args: --fail-over-waste 100
+          annotations: true
+      - name: Assert the job summary was written
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$GITHUB_STEP_SUMMARY"
+          grep -q "cachonomics" "$GITHUB_STEP_SUMMARY"
+          echo "job summary written by the action: $(wc -l < "$GITHUB_STEP_SUMMARY") lines"
