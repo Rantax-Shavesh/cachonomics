@@ -47,11 +47,14 @@ GitHub trusted publisher (owner `Rantax-Shavesh`, repository `cachonomics`,
 workflow filename `release.yml`, environment `pypi`), then remove the
 `PYPI_API_TOKEN` secret so the job uses OIDC.
 
-**Status 2026-12-29:** `v0.3.1` (wheel + sdist) is live on PyPI (published
-with the project token via `uv publish`); `pipx install cachonomics` / `uvx
-cachonomics` pick it up. `v0.3.0` is GitHub-Release-only (superseded by
-`0.3.1`). With `PYPI_API_TOKEN` + `PUBLISH_PYPI=true` the next `vX.Y.Z` tag
-publishes automatically.
+**Status 2026-12-29:** `v0.3.2` is live on PyPI and was published
+automatically by pushing the tag: the Release workflow run
+`52455295026` finished with build, GitHub Release attach and
+`Publish to PyPI` all successful (using the `PYPI_API_TOKEN` secret; no
+manual step). PyPI now serves `0.3.2` (wheel 42346 B, sdist 56676 B);
+`0.3.1` was uploaded manually earlier the same day, and `0.3.0` is
+GitHub-Release-only (superseded). The one-time setup above is complete, so
+from now on `git push origin vX.Y.Z` publishes to PyPI by itself.
 
 ### Manual fallback
 

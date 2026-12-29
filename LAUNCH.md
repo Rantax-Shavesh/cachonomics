@@ -43,6 +43,14 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   (`uv run --with cachonomics==0.3.1 cachonomics --version` -> 0.3.1). Trusted
   publishing is still unconfigured, so each future release needs either a manual
   `uv publish` or the one-time PyPI trusted-publisher setup in `RELEASING.md`.
+- 2026-12-29: `v0.3.2` released and **published to PyPI automatically** by
+  the tag-triggered Release workflow (run `52455295026`: build, GitHub Release
+  attach, `Publish to PyPI` all success). PyPI files:
+  `cachonomics-0.3.2-py3-none-any.whl` (42346 B) + `cachonomics-0.3.2.tar.gz`
+  (56676 B). Repo secret `PYPI_API_TOKEN` (from the user's token drop file) +
+  variable `PUBLISH_PYPI=true` are set; re-running a tag workflow skips the
+  upload if that version is already on PyPI. `v0.3.2` content: `Action smoke`
+  workflow + token-based auto-publish in `Release`.
 - Claude for Open Source: none of the numeric Maintainer Track thresholds are
   met yet (2 stars, ~225 PyPI downloads/month, 1 contributor, 0 external
   merged PRs). The only honest route now is the discretionary **Ecosystem
@@ -118,4 +126,5 @@ adjectives.
 - [x] `0.2.0` shipped with one requested feature (2026-12-27)
 - [x] `0.3.0` shipped: `--github` annotations + OpenCode adapter + Release workflow (2026-12-29)
 - [x] `0.3.1` shipped: GitHub Action `annotations: true` + env-passed inputs (2026-12-29)
+- [x] `0.3.2` shipped: auto-publish to PyPI from the Release workflow + Action smoke CI (2026-12-29)
 - [ ] Application submitted (draft: `launch/CLAUDE_FOR_OPEN_SOURCE.md`), repo still active for the whole program period
