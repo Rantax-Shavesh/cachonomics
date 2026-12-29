@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-29
+
+### Added
+
+- GitHub Action input `annotations: true`: after writing the Markdown report
+  to the job summary, the action also runs `cachonomics report --github`, so
+  cache breaks show up as inline `::warning::` annotations plus a `::notice::`
+  summary.
+
+### Fixed
+
+- GitHub Action: `path`, `args` and `annotations` are passed to the shell
+  through environment variables instead of `${{ ... }}` interpolation, so
+  shell metacharacters in a path can no longer break out of the command.
+
 ## [0.3.0] - 2026-12-29
 
 ### Added

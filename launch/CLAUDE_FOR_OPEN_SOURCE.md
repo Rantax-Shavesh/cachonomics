@@ -39,7 +39,7 @@ Everything above can be re-checked with `gh api`, `pypistats`, and the repo's
 `launch/ENGAGEMENT.md` log. Nothing is inflated.
 
 **Timing note:** the form allows one honest attempt now under the discretionary
-track. Applying after `v0.3.0` is live (and ideally after a few more days of
+track. Applying after `v0.3.1` is live (and ideally after a few more days of
 real downloads / the 2027-01-06 awesome-claude-code listing) makes the
 "reach and impact" answer slightly stronger, but the numeric thresholds will
 not be reachable for months regardless.
@@ -76,7 +76,7 @@ not be reachable for months regardless.
 > Transcript-derived values are sanitized before rendering, so a crafted
 > transcript cannot inject terminal escapes, Markdown or workflow commands.
 >
-> I released it on 2026-12-23 and shipped v0.3.0 on 2026-12-29. It is early:
+> I released it on 2026-12-23 and shipped v0.3.1 on 2026-12-29. It is early:
 > 2 stars, about 225 PyPI downloads in the last 30 days, and I am its only
 > maintainer so far. I am not claiming to meet the numeric Maintainer Track
 > thresholds. What the project has is a real function in the agent-tooling
@@ -96,7 +96,7 @@ Word count of the essay: **318 words** (whitespace-separated tokens, verified
 
 ## 5. Pre-submit checklist
 
-- [ ] `v0.3.0` is live on GitHub Releases (and PyPI — see `RELEASING.md`).
+- [ ] `v0.3.1` is live on GitHub Releases (and PyPI — see `RELEASING.md`).
 - [ ] README demo screenshot, `--github` docs and launch copy are on `main`.
 - [ ] You meet the general requirements you must confirm (18+, eligible
       residence, not Anthropic staff/household).
