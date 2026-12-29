@@ -37,7 +37,7 @@ tips
   - 1 break(s) happened mid-activity, where something changed the prompt prefix (new tool output, file edits, model switch). Most frequent tool before a break: Read (1).
 ```
 
-Read the write-up: **[Your prompt cache is leaking money](https://rantax-shavesh.github.io/cachonomics/)**.
+Read the write-up: **[Your prompt cache is leaking money](https://rantax-shavesh.github.io/cachonomics/)** - and the deep-dive guide, **[How prompt caching actually bills you](https://rantax-shavesh.github.io/cachonomics/guide.html)**.
 
 ## Install
 

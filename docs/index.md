@@ -61,6 +61,10 @@ The cause labels are evidence-based heuristics - a transcript can't prove
 *why* a cache missed - but the dollar math is straightforward, and the
 patterns are actionable.
 
+Want the full picture of how the counters bill, why breaks happen, and how to
+audit a session? Read the deep-dive guide:
+**[How prompt caching actually bills you](guide.html)**.
+
 ## Gate it in CI
 
 The part I actually care about: cache waste is now something a build can
