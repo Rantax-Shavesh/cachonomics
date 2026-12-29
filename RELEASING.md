@@ -49,12 +49,23 @@ tag (`v0.3.1`) with `PUBLISH_PYPI=true` or upload manually with `uv publish`.
 ### Manual fallback
 
 If the PyPI side is not set up, upload from a machine that holds a project
-token:
+token. On this machine the agreed drop file is
+`D:\Temp\opencode\pypi-token.txt` (currently 0 bytes): put the token
+(`pypi-...`, nothing else, no quotes) in that file, then run:
 
 ```console
 uv build
-uv publish --token pypi-...   # or set UV_PUBLISH_TOKEN / TWINE_PASSWORD
+uv publish --token "$(cat /d/Temp/opencode/pypi-token.txt)"   # Git Bash
 ```
+
+```powershell
+uv build
+uv publish --token (Get-Content D:\Temp\opencode\pypi-token.txt -Raw).Trim()
+```
+
+Publish the version in `pyproject.toml`/`__version__` (currently 0.3.1). A
+token can be created at <https://pypi.org/manage/account/token/> scoped to the
+`cachonomics` project; trusted publishing above needs no token at all.
 
 ## After the release
 

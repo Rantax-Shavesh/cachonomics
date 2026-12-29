@@ -32,11 +32,31 @@ can (or should) submit it for you.**
 | Foundation/language committer | listed committer | not applicable | No |
 | Active contributors | 100 merged PRs into repos you don't own / 12 mo | 0 (GitHub search, `author:Rantax-Shavesh is:pr is:merged -user:Rantax-Shavesh`) | No |
 | Community builders | 20+ unique external contributors with merged PRs / 12 mo | 1 contributor (you), 0 external PRs | No |
-| Critical infrastructure | OpenSSF criticality ≥ 0.4 | 1-week-old, 1-contributor repo — far below | No |
+| Critical infrastructure | OpenSSF criticality ≥ 0.4 | **0.15591** (official `criticality_score` v2.0.4, 2026-12-29; 2 stars, 2 contributors, 4 releases, 0 dependents) | No |
 | **Ecosystem Impact (discretionary)** | maintain a project the ecosystem depends on; explain significance | early-stage dev tooling for agent cost observability | **Apply here** |
 
-Everything above can be re-checked with `gh api`, `pypistats`, and the repo's
-`launch/ENGAGEMENT.md` log. Nothing is inflated.
+Everything above can be re-checked with `gh api`, `pypistats`, the OpenSSF
+`criticality_score` tool, and the repo's `launch/ENGAGEMENT.md` log. Nothing is
+inflated.
+
+### What each numeric gap would take (2026-12-29)
+
+| Track | Have | Need | Gap |
+| --- | --- | --- | --- |
+| Monthly downloads | 225 / 30d (PyPI) | 200,000 | ~889x growth, sustained over months |
+| Dependent repos / packages | 0 / 0 | 500 repos or 100 packages | 100+ independent packages adopting it |
+| Merged PRs into repos you don't own | 0 | 100 in 12 months | ~2 genuine merged upstream PRs/week for a year |
+| External contributors with merged PRs | 0 | 20 unique in 12 months | 20 different people submitting merged PRs |
+| OpenSSF criticality | 0.15591 | 0.40 | needs years of history + dependents + contributors |
+| Foundation/language committer | no | listed committer | not applicable |
+
+Per the program Terms (§2.1), contributions that Anthropic judges "trivial,
+duplicative, automated, or otherwise inconsistent with the spirit of the
+Program" are discounted, and §7 allows disqualification for artificially
+inflated eligibility metrics. So these gaps close only through real adoption
+and real human contributors over time. **Do not apply hoping a numeric track
+is met until the numbers actually move; the discretionary Ecosystem Impact
+Track (§2.2) is the only one open now.**
 
 **Timing note:** the form allows one honest attempt now under the discretionary
 track. Applying after `v0.3.1` is live (and ideally after a few more days of
