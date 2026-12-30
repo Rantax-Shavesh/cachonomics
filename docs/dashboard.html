@@ -3,92 +3,477 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>cachonomics - progress dashboard</title>
+<meta name="description" content="Measured progress of cachonomics toward every Claude for Open Source eligibility track. Snapshot 2026-12-30.">
+<title>cachonomics: eligibility ledger</title>
 <style>
-  :root { color-scheme: dark; }
-  body { background:#0d1117; color:#e6edf3; font:15px/1.55 system-ui, sans-serif; margin:0; padding:32px 20px; }
-  main { max-width:960px; margin:0 auto; }
-  h1 { font-size:26px; margin:0 0 4px; }
-  h2 { font-size:18px; margin:34px 0 10px; border-bottom:1px solid #21262d; padding-bottom:6px; }
-  .sub { color:#8b949e; margin:0 0 24px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
-  .card { background:#161b22; border:1px solid #21262d; border-radius:8px; padding:14px 16px; }
-  .card .k { color:#8b949e; font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
-  .card .v { font-size:24px; font-weight:650; margin-top:2px; }
-  .card .n { color:#8b949e; font-size:12px; margin-top:2px; }
-  table { border-collapse:collapse; width:100%; font-size:14px; }
-  th, td { text-align:left; padding:7px 10px; border-bottom:1px solid #21262d; vertical-align:top; }
-  th { color:#8b949e; font-weight:600; }
-  .bar { background:#21262d; border-radius:4px; height:10px; overflow:hidden; }
-  .bar > div { background:#3fb950; height:100%; }
-  .ok { color:#3fb950; } .warn { color:#d29922; } .muted { color:#8b949e; }
-  code { background:#161b22; border:1px solid #21262d; border-radius:4px; padding:1px 5px; font-size:13px; }
-  .note { background:#161b22; border-left:3px solid #d29922; padding:10px 14px; border-radius:0 6px 6px 0; color:#e6edf3; font-size:14px; }
+  /* Design reasons (R-31):
+     - Near-black base: cachonomics is a CLI that prints terminal tables; the page
+       matches the product's own output surface (R-21).
+     - One accent, cache-green: used only for meter fills, live states, and focus.
+       Cache-hit green is the product's core concept, so it is the brand gesture.
+     - Mono type for numbers only: ledger alignment is functional, not aesthetic (R-06).
+     - Hairline ledger rows instead of cards: one container layer, hierarchy from
+       rules and type, no nested boxes (R-12, R-14).
+     - Status colors (red/amber) mark real states only: unmet thresholds and
+       pending approvals. They are signals, never decoration. */
+  :root {
+    --bg: #0b0e12;
+    --panel: #11151b;
+    --line: #202832;
+    --text: #e8edf2;
+    --muted: #9aa4b2;
+    --accent: #46d68c;
+    --warn: #e0b34d;
+    --bad: #e07a63;
+    --sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --mono: "Cascadia Mono", ui-monospace, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.55 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); cursor: pointer; text-decoration: none; border-bottom: 1px solid transparent; }
+  a:hover { border-bottom-color: var(--accent); }
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 0 20px; }
+  .mono { font-family: var(--mono); }
+
+  /* Masthead: one ledger rule, two facts, nothing else. */
+  header.masthead { border-bottom: 1px solid var(--line); }
+  .masthead-in {
+    display: flex; flex-wrap: wrap; gap: 6px 18px;
+    align-items: baseline; justify-content: space-between;
+    padding-top: 18px; padding-bottom: 18px;
+  }
+  .mark { font-weight: 750; font-size: 18px; letter-spacing: 0.01em; }
+  .mark b { color: var(--accent); font-weight: 750; }
+  .mast-meta { color: var(--muted); font-size: 13px; }
+
+  main { padding-bottom: 8px; }
+  section { padding: 40px 0 8px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 10px; font-weight: 750; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 0 0 4px; font-weight: 650; }
+  h3 { font-size: 14px; margin: 0 0 10px; font-weight: 650; color: var(--muted); }
+  .sub { color: var(--muted); margin: 0 0 22px; max-width: 68ch; }
+  .lede { color: var(--muted); max-width: 72ch; margin: 0 0 26px; }
+
+  /* Eligibility board: the focal point. One row per track. */
+  .track {
+    display: grid;
+    grid-template-columns: minmax(170px, 1.05fr) minmax(120px, 1.5fr) auto minmax(150px, auto);
+    gap: 6px 18px;
+    align-items: center;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .t-name { font-weight: 600; }
+  .t-note { display: block; color: var(--muted); font-size: 12.5px; font-weight: 400; margin-top: 1px; }
+  .t-meter {
+    height: 8px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 2px; overflow: hidden;
+  }
+  .t-fill {
+    display: block; height: 100%; width: 0;
+    background: var(--accent);
+    transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .in .t-fill { width: var(--w, 0%); }
+  .t-num { font-family: var(--mono); font-size: 15px; text-align: right; white-space: nowrap; }
+  .t-num .cur { font-weight: 700; }
+  .t-num .sep { color: var(--muted); margin: 0 4px; }
+  .t-status { text-align: right; white-space: nowrap; }
+  .t-gap { display: block; color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+  .chip {
+    display: inline-block; font-size: 12px; font-weight: 600;
+    padding: 2px 8px; border-radius: 3px; border: 1px solid;
+  }
+  .chip-bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+  .chip-warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+  .chip-ok { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+
+  /* Momentum: asymmetric two-column ledger (releases list + downloads), stacked on phones. */
+  .momentum { display: grid; grid-template-columns: 7fr 5fr; gap: 34px; align-items: start; }
+  .rel-row {
+    display: grid; grid-template-columns: 64px 92px 1fr;
+    gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line);
+    align-items: baseline;
+  }
+  .rel-v { font-family: var(--mono); font-weight: 700; }
+  .rel-v a { color: var(--text); }
+  .rel-d { color: var(--muted); font-size: 13px; font-family: var(--mono); }
+  .rel-h { font-size: 14px; }
+  .rel-note { color: var(--muted); font-size: 13px; margin-top: 12px; }
+
+  .dl-big { font-family: var(--mono); font-size: 40px; font-weight: 700; line-height: 1; }
+  .dl-big small { font-size: 14px; color: var(--muted); font-weight: 400; margin-left: 8px; }
+  .bars { display: flex; gap: 14px; align-items: flex-end; height: 130px; margin: 22px 0 8px; }
+  .bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+  .bar i {
+    display: block; width: 100%; height: 0;
+    background: var(--accent); opacity: 0.85;
+    transition: height 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .in .bar i { height: var(--h, 0%); }
+  .bar span { display: block; text-align: center; color: var(--muted); font-size: 12px; margin-top: 6px; font-family: var(--mono); }
+  .bar b { display: block; text-align: center; font-size: 13px; margin-bottom: 4px; font-family: var(--mono); }
+  .dl-note { color: var(--muted); font-size: 13px; }
+
+  .stats {
+    display: flex; flex-wrap: wrap; gap: 10px 0;
+    margin-top: 30px; border-top: 1px solid var(--line); padding-top: 18px;
+  }
+  .stat { padding: 0 22px; border-left: 1px solid var(--line); }
+  .stat:first-child { border-left: 0; padding-left: 0; }
+  .stat b { display: block; font-family: var(--mono); font-size: 20px; font-weight: 700; }
+  .stat span { color: var(--muted); font-size: 12.5px; }
+
+  /* Upstream table: real links, real states. */
+  .table-scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td.pr { font-family: var(--mono); white-space: nowrap; }
+  .fn { color: var(--muted); font-size: 13px; margin-top: 14px; max-width: 78ch; }
+
+  /* Reach and the application: two columns, the note carries the serious state. */
+  .reach { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; align-items: start; }
+  .chan { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .chan .why { display: block; color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+  .note {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--warn);
+    border-radius: 4px;
+    padding: 16px 18px;
+    font-size: 14px;
+  }
+  .note p { margin: 0 0 10px; }
+  .note p:last-child { margin-bottom: 0; }
+  .note .mono { font-size: 13px; }
+
+  footer { border-top: 1px solid var(--line); margin-top: 44px; }
+  .foot-in { padding: 22px 20px 34px; color: var(--muted); font-size: 13px; max-width: 1020px; margin: 0 auto; }
+  .foot-in p { margin: 0 0 8px; }
+
+  /* Motion (R-19, MOTION 2): one-shot reveal, count-up, meter fill. No loops.
+     Purpose: the eye lands on the number as it settles, then the page is still. */
+  .js [data-reveal] { opacity: 0; transform: translateY(10px); transition: opacity 0.5s ease, transform 0.5s ease; }
+  .js [data-reveal].in { opacity: 1; transform: none; }
+  .js .track[data-reveal]:nth-child(2) { transition-delay: 0.05s; }
+  .js .track[data-reveal]:nth-child(3) { transition-delay: 0.1s; }
+  .js .track[data-reveal]:nth-child(4) { transition-delay: 0.15s; }
+  .js .track[data-reveal]:nth-child(5) { transition-delay: 0.2s; }
+  .js .track[data-reveal]:nth-child(6) { transition-delay: 0.25s; }
+
+  @media (max-width: 860px) {
+    .momentum, .reach { grid-template-columns: 1fr; gap: 28px; }
+  }
+  @media (max-width: 719px) {
+    h1 { font-size: 24px; }
+    .track { grid-template-columns: 1fr auto; }
+    .t-name { grid-column: 1; grid-row: 1; }
+    .t-status { grid-column: 2; grid-row: 1; }
+    .t-meter { grid-column: 1 / -1; grid-row: 2; }
+    .t-num { grid-column: 1 / -1; grid-row: 3; text-align: left; }
+    .stat { padding: 0 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .js [data-reveal] { opacity: 1; transform: none; transition: none; }
+    .t-fill, .bar i { transition: none; }
+    .in .t-fill { width: var(--w, 0%); }
+    .in .bar i { height: var(--h, 0%); }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>cachonomics - progress dashboard</h1>
-  <p class="sub">Snapshot 2026-12-30 (UTC). Every number below was measured with the commands shown;
-  nothing on this page is estimated or aspirational. Updated by the maintainer's automation loop.</p>
+<script>document.documentElement.classList.add("js");</script>
 
-  <div class="grid">
-    <div class="card"><div class="k">Version (PyPI)</div><div class="v">0.6.1</div><div class="n">5 consecutive auto-published releases (0.3.1 - 0.6.1)</div></div>
-    <div class="card"><div class="k">Downloads / 30d</div><div class="v">581</div><div class="n">356/day, 581/week (pypistats) - spike inside one week</div></div>
-    <div class="card"><div class="k">Tests</div><div class="v">214</div><div class="n">strict mypy (32 files) + ruff clean</div></div>
-    <div class="card"><div class="k">Stars / forks</div><div class="v">2 / 0</div><div class="n">GitHub, 2026-12-30</div></div>
-    <div class="card"><div class="k">Transcript adapters</div><div class="v">6</div><div class="n">Claude Code, Codex, Gemini (+legacy .json), Cline/Roo, OpenCode, CSV</div></div>
-    <div class="card"><div class="k">OpenSSF criticality</div><div class="v">0.156</div><div class="n">official criticality_score tool (track needs 0.4)</div></div>
+<header class="masthead">
+  <div class="wrap masthead-in">
+    <span class="mark">cachonomics<b>.</b></span>
+    <span class="mast-meta">eligibility ledger · snapshot 2026-12-30 · refreshed by the project's automation loop</span>
   </div>
+</header>
 
-  <h2>Downloads (last 30 days vs previous)</h2>
-  <table>
-    <tr><th style="width:180px">Window</th><th>Tokens</th><th style="width:45%">Scale</th></tr>
-    <tr><td>2026-12-28 (day)</td><td>94</td><td><div class="bar"><div style="width:26%"></div></div></td></tr>
-    <tr><td>2026-12-29 (day)</td><td>6</td><td><div class="bar"><div style="width:2%"></div></div></td></tr>
-    <tr><td>2026-12-30 (day)</td><td>356</td><td><div class="bar"><div style="width:100%"></div></div></td></tr>
-    <tr><td>30-day total</td><td>581</td><td><div class="bar"><div style="width:100%"></div></div></td></tr>
-  </table>
-  <p class="muted">Source of the spike unidentified: GitHub traffic shows 9 views (all internal), the X post 9 views,
-  the LinkedIn post 101 impressions. PyPI exposes no referrer data. Treated as organic PyPI-side discovery.</p>
+<main class="wrap">
 
-  <h2>Upstream contributions (active-contributor track)</h2>
-  <table>
-    <tr><th>PR</th><th>Repo</th><th>Fix</th><th>State 2026-12-30</th></tr>
-    <tr><td><a href="https://github.com/google-gemini/gemini-cli/pull/31139">#31139</a></td><td>google-gemini/gemini-cli</td><td>legacy <code>.json</code> session recordings in /stats heatmap</td><td class="warn">open - gated on Google CLA (maintainer click) + first-fork workflow approval</td></tr>
-    <tr><td><a href="https://github.com/strands-agents/harness-sdk/pull/7613">#7613</a></td><td>strands-agents/harness-sdk</td><td>MCP config read with locale encoding (#7581)</td><td class="warn">open - REVIEW_REQUIRED</td></tr>
-    <tr><td><a href="https://github.com/strands-agents/harness-sdk/pull/7614">#7614</a></td><td>strands-agents/harness-sdk</td><td>Todos reminder restarted by failed todo_write (#7595)</td><td class="warn">open - REVIEW_REQUIRED</td></tr>
-  </table>
-  <p class="muted">Track needs 100 merged PRs into repos the maintainer does not own. All three fixes carry red/green regression tests.</p>
+  <section aria-labelledby="board-h" data-reveal>
+    <h1 id="board-h">Road to eligibility, measured</h1>
+    <p class="lede">Claude for Open Source has five numeric tracks and one discretionary
+    application. cachonomics currently meets none of the numeric thresholds and has one
+    pending application. Every number below was measured on 2026-12-30 with the tools listed
+    in the footer; nothing here is projected, and the program's terms disqualify inflated
+    metrics, so the honest bar is the one we hold ourselves to.</p>
 
-  <h2>Release history (all published by tag-triggered workflow)</h2>
-  <table>
-    <tr><th>Version</th><th>Date</th><th>Headline</th></tr>
-    <tr><td>0.6.1</td><td>2026-12-30</td><td>current-generation pricing + override-first lookup (correctness)</td></tr>
-    <tr><td>0.6.0</td><td>2026-12-30</td><td>legacy whole-file Gemini .json sessions + case study</td></tr>
-    <tr><td>0.5.0</td><td>2026-12-29</td><td>Cline / Roo Code adapter</td></tr>
-    <tr><td>0.4.0</td><td>2026-12-29</td><td>Gemini CLI adapter</td></tr>
-    <tr><td>0.3.2</td><td>2026-12-29</td><td>first auto-published release; action inputs via env vars</td></tr>
-    <tr><td>0.3.1</td><td>2026-12-29</td><td>GitHub Action annotations input</td></tr>
-  </table>
+    <div class="tracks" role="list" aria-label="Eligibility tracks">
+      <div class="track" role="listitem">
+        <div class="t-name">Downloads per month<span class="t-note">PyPI installs, measured via pypistats</span></div>
+        <div class="t-meter" role="progressbar" aria-valuemin="0" aria-valuemax="200000" aria-valuenow="581" aria-label="Downloads per month: 581 of 200000 required">
+          <span class="t-fill" style="--w:0.29%"></span>
+        </div>
+        <div class="t-num"><span class="cur" data-count="581">0</span><span class="sep">/</span>200,000</div>
+        <div class="t-status"><span class="chip chip-bad">not met</span><span class="t-gap">344× short</span></div>
+      </div>
 
-  <h2>Claude for Open Source application</h2>
-  <p class="note">Submitted once on 2026-12-29 <strong>against the maintainer's explicit instruction to wait</strong>
-  (incident logged in the repo). No Anthropic decision yet. A withdrawal/hold request is drafted and
-  <strong>unsent</strong>; it will only be sent with explicit confirmation. The application is not resubmitted.</p>
+      <div class="track" role="listitem">
+        <div class="t-name">Dependent repos and packages<span class="t-note">PyPI dependents plus GitHub; the 100-package variant is also unmet</span></div>
+        <div class="t-meter" role="progressbar" aria-valuemin="0" aria-valuemax="500" aria-valuenow="0" aria-label="Dependents: 0 of 500 required">
+          <span class="t-fill" style="--w:0%"></span>
+        </div>
+        <div class="t-num"><span class="cur" data-count="0">0</span><span class="sep">/</span>500</div>
+        <div class="t-status"><span class="chip chip-bad">not met</span><span class="t-gap">none recorded yet</span></div>
+      </div>
 
-  <h2>Advertising channels</h2>
-  <table>
-    <tr><th>Channel</th><th>State</th></tr>
-    <tr><td>X (@Rantaxboy)</td><td class="ok">posts live (cachonomics intro, 0.5.0 update)</td></tr>
-    <tr><td>LinkedIn</td><td class="ok">post live (launch announcement)</td></tr>
-    <tr><td>GitHub releases / Discussions</td><td class="ok">release notes + announcement threads posted</td></tr>
-    <tr><td>Reddit (u/Hiest_Emperor)</td><td class="warn">karma-gated (account ~2 weeks old, karma 1) - not posted</td></tr>
-    <tr><td>Hacker News</td><td class="warn">Show HN limits for new accounts - not posted</td></tr>
-  </table>
+      <div class="track" role="listitem">
+        <div class="t-name">External merged PRs<span class="t-note">into repositories the maintainer does not own</span></div>
+        <div class="t-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="External merged pull requests: 0 of 100 required, 3 open">
+          <span class="t-fill" style="--w:0%"></span>
+        </div>
+        <div class="t-num"><span class="cur" data-count="0">0</span><span class="sep">/</span>100</div>
+        <div class="t-status"><span class="chip chip-bad">not met</span><span class="t-gap">3 open, under review</span></div>
+      </div>
 
-  <p class="sub" style="margin-top:28px">Generated from: <code>gh api</code> (GitHub), <code>pypistats.org</code>,
-  <code>criticality_score</code>, local test gate. Links in this page point at public evidence.</p>
+      <div class="track" role="listitem">
+        <div class="t-name">External contributors<span class="t-note">merged, non-maintainer</span></div>
+        <div class="t-meter" role="progressbar" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0" aria-label="External contributors: 0 of 20 required">
+          <span class="t-fill" style="--w:0%"></span>
+        </div>
+        <div class="t-num"><span class="cur" data-count="0">0</span><span class="sep">/</span>20</div>
+        <div class="t-status"><span class="chip chip-bad">not met</span><span class="t-gap">none yet</span></div>
+      </div>
+
+      <div class="track" role="listitem">
+        <div class="t-name">OpenSSF criticality<span class="t-note">official criticality_score tool</span></div>
+        <div class="t-meter" role="progressbar" aria-valuemin="0" aria-valuemax="0.4" aria-valuenow="0.156" aria-label="OpenSSF criticality score: 0.156 of 0.4 required">
+          <span class="t-fill" style="--w:39%"></span>
+        </div>
+        <div class="t-num"><span class="cur" data-count="0.156" data-dec="3">0</span><span class="sep">/</span>0.4</div>
+        <div class="t-status"><span class="chip chip-bad">not met</span><span class="t-gap">39% of threshold</span></div>
+      </div>
+
+      <div class="track" role="listitem">
+        <div class="t-name">Ecosystem Impact application<span class="t-note">discretionary track; no numeric threshold</span></div>
+        <div class="t-meter" aria-hidden="true"><span class="t-fill" style="--w:0%"></span></div>
+        <div class="t-num"><span class="sep" style="margin:0">submitted 2026-12-29</span></div>
+        <div class="t-status"><span class="chip chip-warn">awaiting decision</span><span class="t-gap">see the note below</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="momentum-h" data-reveal>
+    <h2 id="momentum-h">Momentum</h2>
+    <p class="sub">What shipped, and what the download numbers actually did.</p>
+
+    <div class="momentum">
+      <div>
+        <h3>Releases shipped</h3>
+        <div class="rel-row">
+          <span class="rel-v"><a href="https://github.com/Rantax-Shavesh/cachonomics/releases/tag/v0.6.1">0.6.1</a></span>
+          <span class="rel-d">2026-12-30</span>
+          <span class="rel-h">current-generation pricing correctness, override-first lookup</span>
+        </div>
+        <div class="rel-row">
+          <span class="rel-v">0.6.0</span>
+          <span class="rel-d">2026-12-30</span>
+          <span class="rel-h">legacy Gemini .json sessions, case study</span>
+        </div>
+        <div class="rel-row">
+          <span class="rel-v">0.5.0</span>
+          <span class="rel-d">2026-12-29</span>
+          <span class="rel-h">Cline and Roo Code adapter</span>
+        </div>
+        <div class="rel-row">
+          <span class="rel-v">0.4.0</span>
+          <span class="rel-d">2026-12-29</span>
+          <span class="rel-h">Gemini CLI adapter</span>
+        </div>
+        <div class="rel-row">
+          <span class="rel-v">0.3.2</span>
+          <span class="rel-d">2026-12-29</span>
+          <span class="rel-h">first fully automatic publish</span>
+        </div>
+        <div class="rel-row">
+          <span class="rel-v">0.3.1</span>
+          <span class="rel-d">2026-12-29</span>
+          <span class="rel-h">GitHub Action annotations input</span>
+        </div>
+        <p class="rel-note">Every version above was published by the tag-triggered release
+        workflow. The last five publish runs completed green, latest run 52724564980.</p>
+      </div>
+
+      <div>
+        <h3>Downloads, last three days</h3>
+        <div class="dl-big"><span data-count="581">0</span><small>in the last 30 days</small></div>
+        <div class="bars" role="img" aria-label="Downloads per day: 94 on December 28, 6 on December 29, 356 on December 30">
+          <div class="bar"><b>94</b><i style="--h:26%"></i><span>Dec 28</span></div>
+          <div class="bar"><b>6</b><i style="--h:2%"></i><span>Dec 29</span></div>
+          <div class="bar"><b>356</b><i style="--h:100%"></i><span>Dec 30</span></div>
+        </div>
+        <p class="dl-note">Week and month totals are identical: the whole volume landed in
+        one week. The cause is unidentified. GitHub traffic shows 9 views (all internal),
+        the X post 9 views, the LinkedIn post 101 impressions, and PyPI exposes no referrer
+        data. Treated as organic PyPI-side discovery until proven otherwise.</p>
+      </div>
+    </div>
+
+    <div class="stats" aria-label="Project vitals">
+      <div class="stat"><b data-count="214">0</b><span>tests passing</span></div>
+      <div class="stat"><b data-count="6">0</b><span>transcript adapters</span></div>
+      <div class="stat"><b data-count="32">0</b><span>files under strict mypy</span></div>
+      <div class="stat"><b data-count="2">0</b><span>GitHub stars</span></div>
+      <div class="stat"><b data-count="0">0</b><span>forks</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="upstream-h" data-reveal>
+    <h2 id="upstream-h">Upstream contributions</h2>
+    <p class="sub">The active-contributor track counts merged PRs into repositories the
+    maintainer does not own. Three are filed, each with a regression test proven to fail
+    before the fix and pass after it.</p>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th scope="col">PR</th><th scope="col">Repository</th><th scope="col">Fix</th><th scope="col">State, 2026-12-30</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="pr"><a href="https://github.com/google-gemini/gemini-cli/pull/31139">#31139</a></td>
+            <td>google-gemini/gemini-cli</td>
+            <td>legacy <span class="mono">.json</span> session recordings missing from the <span class="mono">/stats</span> heatmap</td>
+            <td><span class="chip chip-warn">open</span> <span class="t-gap">Google CLA and first-fork approval pending</span></td>
+          </tr>
+          <tr>
+            <td class="pr"><a href="https://github.com/strands-agents/harness-sdk/pull/7613">#7613</a></td>
+            <td>strands-agents/harness-sdk</td>
+            <td>MCP config read with explicit UTF-8 encoding (issue #7581)</td>
+            <td><span class="chip chip-warn">open</span> <span class="t-gap">REVIEW_REQUIRED, no reviewer feedback yet</span></td>
+          </tr>
+          <tr>
+            <td class="pr"><a href="https://github.com/strands-agents/harness-sdk/pull/7614">#7614</a></td>
+            <td>strands-agents/harness-sdk</td>
+            <td>Todos reminder wrongly restarted by a failed <span class="mono">todo_write</span> (issue #7595)</td>
+            <td><span class="chip chip-warn">open</span> <span class="t-gap">REVIEW_REQUIRED, no reviewer feedback yet</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="fn">Merged count against the track: 0 of 100. These three are the pipeline;
+    the scan-and-file loop continues for unclaimed issues in repositories without CLA gates.</p>
+  </section>
+
+  <section aria-labelledby="reach-h" data-reveal>
+    <h2 id="reach-h">Reach and the application</h2>
+    <p class="sub">Where the project has advertised, honestly marked, including the two
+    channels blocked by account-age gates.</p>
+
+    <div class="reach">
+      <div>
+        <div class="chan">
+          <span>X, @Rantaxboy <a href="https://x.com/Rantaxboy/status/2135797188618051601">(launch post)</a><span class="why">intro and 0.5.0 update posts published</span></span>
+          <span class="chip chip-ok">live</span>
+        </div>
+        <div class="chan">
+          <span>LinkedIn<span class="why">launch announcement published</span></span>
+          <span class="chip chip-ok">live</span>
+        </div>
+        <div class="chan">
+          <span>GitHub<span class="why"><a href="https://github.com/Rantax-Shavesh/cachonomics/releases">releases</a> and <a href="https://github.com/Rantax-Shavesh/cachonomics/discussions/13">discussion #13</a> carry the notes</span></span>
+          <span class="chip chip-ok">live</span>
+        </div>
+        <div class="chan">
+          <span>Reddit, u/Hiest_Emperor<span class="why">account about 2 weeks old with karma 1; target subreddits are karma-gated</span></span>
+          <span class="chip chip-bad">blocked</span>
+        </div>
+        <div class="chan">
+          <span>Hacker News<span class="why">Show HN restricted for new accounts</span></span>
+          <span class="chip chip-bad">blocked</span>
+        </div>
+      </div>
+
+      <div class="note" role="note" aria-label="Application status">
+        <p><strong>Application status.</strong> The discretionary Ecosystem Impact
+        application was submitted once, on 2026-12-29, against the maintainer's explicit
+        instruction to wait until the criteria were met. The incident is logged in the
+        repository.</p>
+        <p>Anthropic has not responded. A withdrawal and hold request is drafted at
+        <span class="mono">launch/WITHDRAW_EMAIL.md</span> and remains <strong>unsent</strong>;
+        it will only be sent with explicit confirmation. The application will not be
+        resubmitted.</p>
+      </div>
+    </div>
+  </section>
+
 </main>
+
+<footer>
+  <div class="foot-in">
+    <p>Measured with: <span class="mono">gh api</span> for GitHub state, pypistats.org for
+    download counts, the official criticality_score tool, and the local gate (unittest,
+    mypy, ruff) on 2026-12-30. Public evidence:
+    <a href="https://pypi.org/project/cachonomics/">PyPI</a>,
+    <a href="https://github.com/Rantax-Shavesh/cachonomics">repository</a>,
+    <a href="https://rantax-shavesh.github.io/cachonomics/">docs</a>.</p>
+    <p>Page source lives in <span class="mono">docs/dashboard.html</span>. Numbers refresh
+    only when re-measured; this page never invents a trend.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reveals = Array.prototype.slice.call(document.querySelectorAll("[data-reveal]"));
+
+  function countUp(el) {
+    if (el.getAttribute("data-done")) return;
+    el.setAttribute("data-done", "1");
+    var target = parseFloat(el.getAttribute("data-count"));
+    var dec = parseInt(el.getAttribute("data-dec") || "0", 10);
+    function fmt(v) {
+      return dec > 0 ? v.toFixed(dec) : Math.round(v).toLocaleString("en-US");
+    }
+    if (reduce) { el.textContent = fmt(target); return; }
+    var start = null;
+    var dur = 900;
+    function step(ts) {
+      if (start === null) start = ts;
+      var p = Math.min(1, (ts - start) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmt(target * eased);
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function activate(el) {
+    el.classList.add("in");
+    Array.prototype.slice.call(el.querySelectorAll("[data-count]")).forEach(countUp);
+  }
+
+  if (reduce || !("IntersectionObserver" in window)) {
+    reveals.forEach(activate);
+    return;
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) {
+        activate(entry.target);
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.2 });
+  reveals.forEach(function (el) { io.observe(el); });
+})();
+</script>
 </body>
 </html>
