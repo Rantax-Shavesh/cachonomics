@@ -26,10 +26,18 @@ Records are appended as the response streams, so a message can appear more than
 once with the same ``id`` (e.g. updated with tool calls); later records replace
 earlier ones instead of double counting. Without an ``id`` a
 ``(timestamp, model, usage)`` fingerprint is used as the fallback key.
+
+Older Gemini CLI versions wrote the same conversation as one whole-file
+``session-*.json`` document instead of JSONL: a ``ConversationRecord`` with
+``sessionId``, ``projectHash``, ``startTime``/``lastUpdated`` and a
+``messages`` array whose ``gemini`` entries carry the same ``tokens`` object.
+Those files are claimed and parsed here too; a legacy file and its migrated
+``.jsonl`` twin are de-duplicated downstream by message id.
 """
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Iterable
 from dataclasses import replace
@@ -46,8 +54,11 @@ _MAX_TOKEN_COUNT = 10**12
 
 
 def matches(path: Path) -> bool:
-    """Detect Gemini CLI session JSONL by peeking at the first lines."""
-    if path.suffix.lower() != ".jsonl":
+    """Detect Gemini CLI session files by peeking at their contents."""
+    suffix = path.suffix.lower()
+    if suffix == ".json":
+        return _matches_legacy_conversation(path)
+    if suffix != ".jsonl":
         return False
     try:
         with path.open(encoding="utf-8-sig", errors="replace") as handle:
@@ -79,24 +90,82 @@ def _is_metadata(obj: dict[str, Any]) -> bool:
     )
 
 
+def _matches_legacy_conversation(path: Path) -> bool:
+    """True when ``path`` is a legacy whole-file Gemini session recording."""
+    try:
+        with path.open(encoding="utf-8-sig", errors="replace") as handle:
+            obj = json.load(handle)
+    except (OSError, ValueError):
+        return False
+    return isinstance(obj, dict) and _looks_like_legacy_conversation(obj)
+
+
+def _looks_like_legacy_conversation(obj: dict[str, Any]) -> bool:
+    """True for a ConversationRecord whose messages carry Gemini token usage."""
+    messages = obj.get("messages")
+    if not isinstance(messages, list):
+        return False
+    return any(
+        isinstance(message, dict) and _looks_like_gemini(message) for message in messages
+    )
+
+
 def parse_file(path: Path) -> list[Session]:
     """Parse one Gemini CLI session file into a single main stream."""
+    if path.suffix.lower() == ".json":
+        return _parse_conversation_file(path)
     with path.open(encoding="utf-8-sig", errors="replace") as handle:
         return parse_lines(handle, origin=path.stem)
 
 
+def _parse_conversation_file(path: Path) -> list[Session]:
+    """Parse a legacy whole-file ``.json`` ConversationRecord."""
+    try:
+        with path.open(encoding="utf-8-sig", errors="replace") as handle:
+            record = json.load(handle)
+    except (OSError, ValueError) as error:
+        raise ValueError(f"{path}: cannot read Gemini session file: {error}") from error
+    if not isinstance(record, dict):
+        return []
+    messages = record.get("messages")
+    if not isinstance(messages, list):
+        return []
+    raw_session_id = record.get("sessionId")
+    fallback_session_id = (
+        raw_session_id if isinstance(raw_session_id, str) and raw_session_id else None
+    )
+    records = (message for message in messages if isinstance(message, dict))
+    return _sessions_from_records(
+        records, origin=path.stem, fallback_session_id=fallback_session_id
+    )
+
+
 def parse_lines(lines: Iterable[str], origin: str = "<stdin>") -> list[Session]:
     """Parse session JSONL lines into one session with a main stream."""
-    session_id: str | None = None
-    requests: list[Request] = []
-    seen: dict[str, int] = {}
-
+    records: list[dict[str, Any]] = []
     for raw in lines:
         line = raw.lstrip("﻿").strip()
         if not line:
             continue
         obj = load_dict(line)
-        if obj is None or "$set" in obj:
+        if obj is not None:
+            records.append(obj)
+    return _sessions_from_records(records, origin=origin)
+
+
+def _sessions_from_records(
+    records: Iterable[dict[str, Any]],
+    *,
+    origin: str,
+    fallback_session_id: str | None = None,
+) -> list[Session]:
+    """Build one main stream from parsed records, de-duplicating updates."""
+    session_id: str | None = fallback_session_id
+    requests: list[Request] = []
+    seen: dict[str, int] = {}
+
+    for obj in records:
+        if "$set" in obj:
             continue
         if session_id is None and _is_metadata(obj):
             value = obj.get("sessionId")

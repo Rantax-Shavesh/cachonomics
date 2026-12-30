@@ -18,6 +18,8 @@ from cachonomics.sources import codex
 
 FIXTURE = Path(__file__).parent / "fixtures" / "claude_session.jsonl"
 CODEX_FIXTURE = Path(__file__).parent / "fixtures" / "codex_rollout.jsonl"
+GEMINI_FIXTURE = Path(__file__).parent / "fixtures" / "gemini_session.jsonl"
+GEMINI_LEGACY_FIXTURE = Path(__file__).parent / "fixtures" / "gemini_conversation.json"
 
 
 def _run(argv: list[str]) -> tuple[int, str, str]:
@@ -201,6 +203,48 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out)["totals"]["requests"], 1)
         self.assertIn("skipped 1 file", err)
+
+    def test_directory_discovery_finds_legacy_gemini_json(self) -> None:
+        # Legacy whole-file Gemini recordings are discovered under their
+        # ``session-`` name; unrelated or oddly named JSON files are left alone.
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            legacy = GEMINI_LEGACY_FIXTURE.read_text(encoding="utf-8")
+            (directory / "session-legacy.json").write_text(legacy, encoding="utf-8")
+            (directory / "other.json").write_text(legacy, encoding="utf-8")
+            (directory / "package.json").write_text('{"name": "demo"}', encoding="utf-8")
+            (directory / "main.jsonl").write_text(
+                FIXTURE.read_text(encoding="utf-8"), encoding="utf-8"
+            )
+            code, out, err = _run(["report", str(directory), "--json"])
+        self.assertEqual(code, 0)
+        doc = json.loads(out)
+        # 6 Claude requests + 4 legacy Gemini requests. ``other.json`` and
+        # ``package.json`` are never opened, so nothing is reported as skipped.
+        self.assertEqual(doc["totals"]["requests"], 10)
+        self.assertEqual(doc["totals"]["sessions"], 3)
+        self.assertNotIn("skipped", err)
+
+    def test_legacy_and_migrated_jsonl_same_session_not_double_counted(self) -> None:
+        # A session present as both the legacy ``.json`` and its migrated
+        # ``.jsonl`` twin must count each message id only once.
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            legacy = GEMINI_LEGACY_FIXTURE.read_text(encoding="utf-8")
+            (directory / "session-twin.json").write_text(legacy, encoding="utf-8")
+            (directory / "session-twin.jsonl").write_text(
+                GEMINI_FIXTURE.read_text(encoding="utf-8"), encoding="utf-8"
+            )
+            code, out, _ = _run(["report", str(directory), "--json"])
+        self.assertEqual(code, 0)
+        doc = json.loads(out)
+        self.assertEqual(doc["totals"]["sessions"], 1)
+        self.assertEqual(doc["totals"]["requests"], 4)
+
+    def test_explicit_legacy_gemini_json_path(self) -> None:
+        code, out, _ = _run(["report", str(GEMINI_LEGACY_FIXTURE), "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["totals"]["requests"], 4)
 
     def test_merge_keeps_different_sources_apart(self) -> None:
         request = Request(
