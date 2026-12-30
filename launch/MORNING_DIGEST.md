@@ -1,20 +1,23 @@
-# Morning Digest - 2026-12-28
+# Morning digest — 2026-12-30
 
-## What changed overnight
-- CI automation merged engagement snapshot (main green); pages build deployed successfully.
-- PR #8 opened yesterday: `feat: --github output mode - cache breaks as GitHub Actions annotations` (branch `auto/feat-github-annotations`, CI green).
-- Recent main: docs bump CI/pre-commit refs to v0.2.0; 0.2.0 release dry-run merged; wave1-docs merged.
+## What changed overnight (Dec 29 evening → Dec 30 morning)
+- `bb9b7ca` docs: drafted withdrawal/hold request for the premature Claude for OSS application — new `launch/WITHDRAW_EMAIL.md` (45 lines), responding to the GitHub-2FA block on the application.
+- Three engagement-snapshot commits (`cf48f2d`, `875bdc7`, etc.) logged by the tracker.
+- CI: 3 most recent runs on `main` all green (CI 1m4s, Action smoke 15s, Pages 50s).
 
-## Latest engagement (2026-12-27T18:45Z snapshot)
-- GitHub: stars=1, forks=0, watchers=0
-- HN: hits=0
-- PyPI: last_day=4, last_week=125
-- Reddit: still blocked (403 on both subreddits); launch posts remain removed per 12-24 note
+## Latest engagement (snapshot 2026-12-29T15:57Z)
+- GitHub: stars=2, forks=0, watchers=0
+- Hacker News: 0 hits
+- PyPI: 6 downloads last day, 225 last week (up from 125 the prior week)
+- Reddit: tracker blocked (403); both launch posts still removed (karma/spam filters)
 
 ## Open PRs needing review
-- #8: feat: --github output mode (open since 2026-12-27, CI passing) - ready for review
+- None. No open pull requests.
 
-## Broken / needs attention
-- Nothing broken: all last 3 CI runs green, no open issues.
-- Ongoing: Reddit access blocked (new-account karma restriction); per log, do not re-post today - grow karma first.
-- No AUTOMATION_LOG.md found; only ENGAGEMENT.md exists in launch/.
+## Open issues
+- None.
+
+## Anything broken / watch items
+- Reddit JSON access remains 403-blocked (longstanding, not new); scores only readable in-browser.
+- Claude for OSS application is stuck behind a GitHub-2FA block — withdrawal draft is ready in `launch/WITHDRAW_EMAIL.md`, not yet sent.
+- AUTOMATION_LOG.md does not exist yet; tracker writes only to ENGAGEMENT.md.
