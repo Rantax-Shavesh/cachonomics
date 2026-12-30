@@ -115,6 +115,66 @@ class PricingTest(unittest.TestCase):
         self.assertIsNone(pricing.price_for("gemini-2.5-flash"))
         self.assertIsNone(pricing.price_for("gemini-1.5-pro"))
 
+    def test_opencode_deepseek_and_openrouter_pricing(self) -> None:
+        pricing = Pricing()
+        # Snapshot 2026-12-31: models.dev/pi.dev (OpenCode Zen), api-docs.deepseek.com
+        # (off-peak direct rates), openrouter.ai listed routing price (glm-5.3-flash).
+        cases = (
+            ("opencode/subq-savant-1.4-free", (0.0, 0.0, 0.0, 0.0, 0.0)),
+            ("opencode/subq-savant-1.4", (0.1, 0.5, 0.01, 0.0, 0.0)),
+            ("opencode/deepseek-v4.1-flash-free", (0.0, 0.0, 0.0, 0.0, 0.0)),
+            ("openrouter/deepseek/deepseek-v4.1-flash-1214", (0.15, 0.6, 0.003, 0.0, 0.0)),
+            ("deepseek-flash", (0.15, 0.6, 0.003, 0.0, 0.0)),
+            ("openrouter/z-ai/glm-5.3-flash", (0.075, 0.25, 0.015, 0.0, 0.0)),
+            ("google/gemini-helium", (1.5, 7.5, 0.075, 0.0, 0.0)),
+            ("google/gemini-4-hydrogen", (1.5, 7.5, 0.075, 0.0, 0.0)),
+            ("google/gemini-3.1-flash-lite", (0.25, 1.5, 0.025, 0.0, 0.0)),
+        )
+        for model, expected in cases:
+            price = pricing.price_for(model)
+            self.assertIsNotNone(price, model)
+            assert price is not None
+            actual = (
+                price.input,
+                price.output,
+                price.cache_read,
+                price.cache_write_5m,
+                price.cache_write_1h,
+            )
+            self.assertEqual(actual, expected, model)
+
+    def test_free_variant_beats_its_paid_sibling(self) -> None:
+        pricing = Pricing()
+        free = pricing.price_for("opencode/subq-savant-1.4-free")
+        paid = pricing.price_for("opencode/subq-savant-1.4")
+        self.assertIsNotNone(free)
+        self.assertIsNotNone(paid)
+        assert free is not None and paid is not None
+        self.assertEqual(free.input, 0.0)
+        self.assertEqual(paid.input, 0.1)
+        free_ds = pricing.price_for("opencode/deepseek-v4.1-flash-free")
+        self.assertIsNotNone(free_ds)
+        assert free_ds is not None
+        self.assertEqual(free_ds.output, 0.0)
+
+    def test_models_without_verified_pricing_stay_unpriced(self) -> None:
+        pricing = Pricing()
+        # NVIDIA NIM hosting paths and other models without a verified per-token
+        # price must not silently pick up an unrelated fragment.
+        for model in (
+            "nvidia/qwen/qwen4-35b-a3b",
+            "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+            "opencode/hy4-flash-free",
+        ):
+            self.assertIsNone(pricing.price_for(model), model)
+
+    def test_free_model_cost_is_zero(self) -> None:
+        usage = Usage(input_tokens=1_000_000, cache_read=1_000_000, output_tokens=1_000_000)
+        cost = Pricing().cost("opencode/subq-savant-1.4-free", usage)
+        self.assertIsNotNone(cost)
+        assert cost is not None
+        self.assertEqual(cost, 0.0)
+
     def test_gemini_cost_uses_published_rates(self) -> None:
         usage = Usage(input_tokens=1_000_000, cache_read=1_000_000, output_tokens=1_000_000)
         cost = Pricing().cost("gemini-3.5-flash-lite", usage)
