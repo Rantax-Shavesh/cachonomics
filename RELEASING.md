@@ -74,7 +74,7 @@ $env:UV_PUBLISH_TOKEN = (Get-Content D:\Temp\opencode\pypi-token.txt -Raw).Trim(
 uv publish
 ```
 
-Publish the version in `pyproject.toml`/`__version__` (currently 0.6.1). A
+Publish the version in `pyproject.toml`/`__version__` (currently 0.6.2). A
 token can be created at <https://pypi.org/manage/account/token/> scoped to the
 `cachonomics` project; trusted publishing above needs no token at all.
 
