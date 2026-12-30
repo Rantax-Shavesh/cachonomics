@@ -12,6 +12,66 @@ from cachonomics.pricing import DEFAULT_PRICES, Price, Pricing
 
 
 class PricingTest(unittest.TestCase):
+    def test_current_generation_opus_pricing(self) -> None:
+        pricing = Pricing()
+        expected = (5.0, 25.0, 0.5, 6.25, 10.0)
+        for model in (
+            "claude-opus-4-5-20251101",
+            "claude-opus-4-6-20260101",
+            "claude-opus-4-7-20260401",
+            "claude-opus-4-8-20260801",
+            "claude-opus-5-20260601",
+        ):
+            price = pricing.price_for(model)
+            self.assertIsNotNone(price, model)
+            assert price is not None
+            actual = (
+                price.input,
+                price.output,
+                price.cache_read,
+                price.cache_write_5m,
+                price.cache_write_1h,
+            )
+            self.assertEqual(actual, expected, model)
+
+    def test_opus_5_5_family_is_cheaper_and_reads_at_half_rate(self) -> None:
+        price = Pricing().price_for("claude-opus-5-5-20261001")
+        self.assertIsNotNone(price)
+        assert price is not None
+        self.assertEqual(
+            (
+                price.input,
+                price.output,
+                price.cache_read,
+                price.cache_write_5m,
+                price.cache_write_1h,
+            ),
+            (4.0, 20.0, 0.2, 5.0, 8.0),
+        )
+
+    def test_sonnet_5_family_pricing(self) -> None:
+        pricing = Pricing()
+        five = pricing.price_for("claude-sonnet-5-20260201")
+        five_five = pricing.price_for("claude-sonnet-5-5-20261101")
+        self.assertIsNotNone(five)
+        self.assertIsNotNone(five_five)
+        assert five is not None and five_five is not None
+        self.assertEqual((five.input, five.output), (2.0, 10.0))
+        self.assertEqual(five.cache_read, 0.2)
+        self.assertEqual((five_five.input, five_five.output), (2.0, 10.0))
+        self.assertEqual(five_five.cache_read, 0.1)
+
+    def test_older_generations_keep_their_fallback_prices(self) -> None:
+        pricing = Pricing()
+        self.assertEqual(pricing.price_for("claude-opus-4-1-20250805"), DEFAULT_PRICES["opus"])
+        self.assertEqual(pricing.price_for("claude-opus-4-20250514"), DEFAULT_PRICES["opus"])
+        self.assertEqual(
+            pricing.price_for("claude-sonnet-4-5-20250929"), DEFAULT_PRICES["sonnet"]
+        )
+        self.assertEqual(
+            pricing.price_for("claude-haiku-4-5-20251001"), DEFAULT_PRICES["haiku"]
+        )
+
     def test_matches_model_fragment_case_insensitively(self) -> None:
         pricing = Pricing()
         self.assertEqual(pricing.price_for("claude-sonnet-4-5-20250929"), DEFAULT_PRICES["sonnet"])

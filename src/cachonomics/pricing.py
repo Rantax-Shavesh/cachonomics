@@ -14,6 +14,11 @@ Keys are matched against the model string as case-insensitive substrings,
 longest fragment first, so a ``opus-4`` entry wins over a generic ``opus``
 one. Overrides for an existing key are merged field by field; a brand-new key
 must either match an existing entry or define all five fields.
+
+Override fragments are consulted before built-in ones, so an override of
+``sonnet`` also covers ``claude-sonnet-5-...`` transcripts instead of losing
+to the more specific built-in ``sonnet-5`` entry. Within each group the
+longest fragment still wins.
 """
 
 from __future__ import annotations
@@ -42,8 +47,37 @@ class Price:
     cache_write_1h: float
 
 
+#: Snapshot taken 2026-12-30 from https://docs.claude.com/en/docs/about-claude/pricing
+#: (USD per million tokens). Provider prices change; check that page, or pass
+#: ``--pricing prices.json``, before trusting these.
 DEFAULT_PRICES: dict[str, Price] = {
-    # Snapshot only - check the provider's pricing page before trusting these.
+    # Current generation. Opus 4.5 through 4.8 and Opus 5 share one price; the
+    # 5.5 family is cheaper and reads cache at 0.05x input instead of 0.1x.
+    "opus-4-5": Price(
+        input=5.0, output=25.0, cache_read=0.5, cache_write_5m=6.25, cache_write_1h=10.0
+    ),
+    "opus-4-6": Price(
+        input=5.0, output=25.0, cache_read=0.5, cache_write_5m=6.25, cache_write_1h=10.0
+    ),
+    "opus-4-7": Price(
+        input=5.0, output=25.0, cache_read=0.5, cache_write_5m=6.25, cache_write_1h=10.0
+    ),
+    "opus-4-8": Price(
+        input=5.0, output=25.0, cache_read=0.5, cache_write_5m=6.25, cache_write_1h=10.0
+    ),
+    "opus-5": Price(
+        input=5.0, output=25.0, cache_read=0.5, cache_write_5m=6.25, cache_write_1h=10.0
+    ),
+    "opus-5-5": Price(
+        input=4.0, output=20.0, cache_read=0.2, cache_write_5m=5.0, cache_write_1h=8.0
+    ),
+    "sonnet-5": Price(
+        input=2.0, output=10.0, cache_read=0.2, cache_write_5m=2.5, cache_write_1h=4.0
+    ),
+    "sonnet-5-5": Price(
+        input=2.0, output=10.0, cache_read=0.1, cache_write_5m=2.5, cache_write_1h=4.0
+    ),
+    # Older generations, kept as fallbacks so historical transcripts stay priced.
     "opus": Price(
         input=15.0, output=75.0, cache_read=1.5, cache_write_5m=18.75, cache_write_1h=30.0
     ),
@@ -59,8 +93,17 @@ DEFAULT_PRICES: dict[str, Price] = {
 class Pricing:
     """Resolve a model string to a :class:`Price`."""
 
-    def __init__(self, prices: dict[str, Price] | None = None) -> None:
+    def __init__(
+        self,
+        prices: dict[str, Price] | None = None,
+        override_keys: frozenset[str] = frozenset(),
+    ) -> None:
         self._prices: dict[str, Price] = dict(DEFAULT_PRICES if prices is None else prices)
+        kept = override_keys & frozenset(self._prices)
+        self._override_order = sorted(kept, key=len, reverse=True)
+        self._builtin_order = sorted(
+            (key for key in self._prices if key not in kept), key=len, reverse=True
+        )
 
     @property
     def entries(self) -> dict[str, Price]:
@@ -70,13 +113,15 @@ class Pricing:
     def price_for(self, model: str) -> Price | None:
         """Return the price for ``model`` or None when it is unknown.
 
-        Fragments are matched as case-insensitive substrings, longest first,
+        Override fragments are tried first, then built-in ones; within each
+        group fragments match as case-insensitive substrings, longest first,
         so a specific ``opus-4`` entry beats a generic ``opus`` one.
         """
         needle = model.lower()
-        for fragment in sorted(self._prices, key=len, reverse=True):
-            if fragment.lower() in needle:
-                return self._prices[fragment]
+        for order in (self._override_order, self._builtin_order):
+            for fragment in order:
+                if fragment.lower() in needle:
+                    return self._prices[fragment]
         return None
 
     def cost(self, model: str, usage: Usage) -> float | None:
@@ -134,7 +179,7 @@ class Pricing:
                 else:  # pragma: no cover - rejected as missing above
                     merged[name] = 0.0
             prices[fragment] = Price(**merged)
-        return cls(prices)
+        return cls(prices, override_keys=frozenset(raw))
 
 
 def _short_repr(value: object, limit: int = 80) -> str:
