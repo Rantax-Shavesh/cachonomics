@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Gemini CLI adapter: legacy whole-file `session-*.json` ConversationRecord
+  sessions - the format older Gemini CLI versions wrote, and which current
+  versions migrate to `.jsonl` on resume - are detected and parsed with the
+  same token mapping. Directory scans discover them under their `session-`
+  name, and a legacy recording and its migrated `.jsonl` twin are de-duplicated
+  by message id instead of double counting.
+
 - `docs/case-study.md`: anonymized aggregate case study measured with
   cachonomics 0.5.0 on the maintainer's own Claude Code / OpenCode / Gemini
   CLI history (0% vs 95% cache hits, 1,135 hidden breaks, unpriced models),

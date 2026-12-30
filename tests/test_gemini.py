@@ -11,8 +11,10 @@ from pathlib import Path
 from cachonomics.sources import gemini, load_file
 
 FIXTURE = Path(__file__).parent / "fixtures" / "gemini_session.jsonl"
+LEGACY_FIXTURE = Path(__file__).parent / "fixtures" / "gemini_conversation.json"
 CLAUDE_FIXTURE = Path(__file__).parent / "fixtures" / "claude_session.jsonl"
 CODEX_FIXTURE = Path(__file__).parent / "fixtures" / "codex_rollout.jsonl"
+CLINE_FIXTURE = Path(__file__).parent / "fixtures" / "cline_ui_messages.json"
 
 
 def _write_tmp(text: str, name: str = "gem.jsonl") -> Path:
@@ -165,6 +167,90 @@ class GeminiAdapterTest(unittest.TestCase):
 
     def test_matches_ignores_non_jsonl(self) -> None:
         self.assertFalse(gemini.matches(Path(__file__)))
+
+
+class LegacyConversationTest(unittest.TestCase):
+    """Legacy whole-file ``.json`` ConversationRecord sessions."""
+
+    def setUp(self) -> None:
+        self.sessions = gemini.parse_file(LEGACY_FIXTURE)
+        self.session = self.sessions[0]
+
+    def test_legacy_conversation_matches_the_jsonl_fixture(self) -> None:
+        # The legacy record mirrors tests/fixtures/gemini_session.jsonl and
+        # must produce exactly the same session: same ids, same token mapping.
+        jsonl_session = gemini.parse_file(FIXTURE)[0]
+        self.assertEqual(self.session.session_id, "gem-session-1")
+        self.assertEqual(
+            [(request.message_id, request.model, request.ts, request.usage)
+             for request in self.session.requests],
+            [(request.message_id, request.model, request.ts, request.usage)
+             for request in jsonl_session.requests],
+        )
+        self.assertEqual(len(self.session.requests), 4)
+
+    def test_streaming_duplicate_in_legacy_messages_is_deduped(self) -> None:
+        self.assertEqual(
+            [request.message_id for request in self.session.requests],
+            ["m1", "m2", "m3", "m4"],
+        )
+
+    def test_matches_claims_legacy_conversation(self) -> None:
+        self.assertTrue(gemini.matches(LEGACY_FIXTURE))
+
+    def test_matches_rejects_unrelated_json(self) -> None:
+        package = _write_tmp('{"name": "demo", "version": "1.0.0"}', name="package.json")
+        self.assertFalse(gemini.matches(package))
+        array = _write_tmp(
+            '[{"id": "m", "type": "gemini", "tokens": {"input": 1}}]',
+            name="session-array.json",
+        )
+        self.assertFalse(gemini.matches(array))
+        # Cline task files stay with the Cline adapter.
+        self.assertFalse(gemini.matches(CLINE_FIXTURE))
+
+    def test_load_file_dispatches_legacy_gemini(self) -> None:
+        result = load_file(LEGACY_FIXTURE)
+        assert result is not None
+        name, sessions = result
+        self.assertEqual(name, "gemini")
+        self.assertEqual(len(sessions[0].requests), 4)
+
+    def test_legacy_without_session_id_falls_back_to_file_stem(self) -> None:
+        record = {
+            "projectHash": "p",
+            "startTime": "2026-11-15T10:18:51.708Z",
+            "lastUpdated": "2026-11-15T10:26:55.100Z",
+            "messages": [
+                {
+                    "id": "m1",
+                    "timestamp": "2026-11-15T10:25:44.737Z",
+                    "type": "gemini",
+                    "tokens": {"input": 10, "output": 1, "cached": 0},
+                    "model": "m",
+                }
+            ],
+        }
+        path = _write_tmp(json.dumps(record), name="session-abc.json")
+        sessions = gemini.parse_file(path)
+        self.assertEqual(sessions[0].session_id, "session-abc")
+
+    def test_legacy_invalid_json_raises(self) -> None:
+        path = _write_tmp("{not json", name="session-bad.json")
+        self.assertFalse(gemini.matches(path))
+        with self.assertRaises(ValueError):
+            gemini.parse_file(path)
+
+    def test_legacy_record_without_messages_is_skipped(self) -> None:
+        path = _write_tmp('{"sessionId": "s", "projectHash": "p"}', name="session-empty.json")
+        self.assertFalse(gemini.matches(path))
+        self.assertEqual(gemini.parse_file(path), [])
+
+    def test_bom_prefixed_legacy_file_parses(self) -> None:
+        text = "\ufeff" + LEGACY_FIXTURE.read_text(encoding="utf-8")
+        path = _write_tmp(text, name="session-bom.json")
+        self.assertTrue(gemini.matches(path))
+        self.assertEqual(len(gemini.parse_file(path)[0].requests), 4)
 
 
 if __name__ == "__main__":
