@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.1] - 2026-12-30
+
+### Changed
+
+- Pricing table refreshed to the 2026-12-30 snapshot of
+  https://docs.claude.com/en/docs/about-claude/pricing: Opus 4.5-4.8 and Opus 5
+  are priced at $5/$25 with $0.50 cache reads, the Opus 5.5 family at $4/$20
+  with $0.20 reads, and the Sonnet 5/5.5 family at $2/$10. Older generations
+  keep their previous prices as fallbacks, so historical transcripts stay
+  priced. Before this fix, substring matching sent current-generation model
+  strings to the stale Opus-4/Sonnet-4 entries and overestimated cost.
+- `--pricing` overrides are now consulted before built-in entries, so an
+  override of e.g. `sonnet` also covers `claude-sonnet-5-...` transcripts
+  instead of losing to the more specific built-in `sonnet-5` entry. Within
+  each group the longest fragment still wins.
+
 ## [0.6.0] - 2026-12-30
 
 ### Added
