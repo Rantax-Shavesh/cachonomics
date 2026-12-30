@@ -83,6 +83,14 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   `cachonomics-0.6.0-py3-none-any.whl` (48286 B) + `cachonomics-0.6.0.tar.gz`
   (64543 B); clean-room install verified. 210 tests. Download spike observed:
   581/month (all within one week vs 225 before) - cause unidentified, monitor.
+- 2026-12-30: `v0.6.1` released and **published to PyPI automatically** (run
+  `52724564980`: build, `Publish to PyPI`, GitHub Release attach all SUCCESS -
+  5th consecutive fully automatic release). Pricing correctness: table
+  refreshed to the 2026-12-30 docs.claude.com snapshot (Opus 4.5-4.8/5 at
+  $5/$25 with $0.50 reads; Opus 5.5 $4/$20 with $0.20; Sonnet 5/5.5 $2/$10;
+  older generations kept as fallbacks) and `--pricing` overrides now win over
+  built-ins. PyPI files: whl 48877 B + tar.gz 65728 B; clean-room install and
+  price-table check verified. 214 tests.
 - Claude for Open Source: none of the numeric Maintainer Track thresholds are
   met yet (2 stars, ~225 PyPI downloads/month, 1 contributor, 0 external
   merged PRs). The only honest route now is the discretionary **Ecosystem
@@ -162,6 +170,7 @@ adjectives.
 - [x] `0.4.0` shipped: Gemini CLI adapter (issue #11) (2026-12-29)
 - [x] `0.5.0` shipped: Cline / Roo Code adapter (issue #12) (2026-12-29)
 - [x] `0.6.0` shipped: legacy Gemini .json sessions + case study (2026-12-30)
+- [x] `0.6.1` shipped: current-generation pricing + override-first lookup (2026-12-30)
 - [ ] Application submitted — SUBMITTED 2026-12-29 against user instruction
       (incident logged in progress.md); no response yet; hold/withdraw draft in
       `launch/WITHDRAW_EMAIL.md`; DO NOT resubmit. (draft: `launch/CLAUDE_FOR_OPEN_SOURCE.md`), repo still active for the whole program period
