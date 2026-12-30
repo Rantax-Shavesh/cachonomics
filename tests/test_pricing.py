@@ -72,6 +72,56 @@ class PricingTest(unittest.TestCase):
             pricing.price_for("claude-haiku-4-5-20251001"), DEFAULT_PRICES["haiku"]
         )
 
+    def test_gemini_3_generation_pricing(self) -> None:
+        pricing = Pricing()
+        # Snapshot 2026-12-30, https://aistudio.google.com/docs/pricing (paid
+        # standard tier). Gemini implicit caching: reads at the cache rate,
+        # writes free.
+        cases = (
+            ("gemini-3.8-flash", (0.75, 3.75, 0.075, 0.0, 0.0)),
+            ("gemini-3.6-flash", (0.75, 3.75, 0.075, 0.0, 0.0)),
+            ("gemini-3.5-flash-lite", (0.3, 2.5, 0.03, 0.0, 0.0)),
+            ("models/gemini-3.5-flash-lite", (0.3, 2.5, 0.03, 0.0, 0.0)),
+            ("gemini-3.1-pro", (2.0, 12.0, 0.2, 0.0, 0.0)),
+            ("gemini-3.1-pro-preview-customtools", (2.0, 12.0, 0.2, 0.0, 0.0)),
+            ("gemini-3-pro-preview", (2.0, 12.0, 0.2, 0.0, 0.0)),
+            ("gemini-3-flash", (0.5, 3.0, 0.05, 0.0, 0.0)),
+            ("gemini-3-flash-preview", (0.5, 3.0, 0.05, 0.0, 0.0)),
+        )
+        for model, expected in cases:
+            price = pricing.price_for(model)
+            self.assertIsNotNone(price, model)
+            assert price is not None
+            actual = (
+                price.input,
+                price.output,
+                price.cache_read,
+                price.cache_write_5m,
+                price.cache_write_1h,
+            )
+            self.assertEqual(actual, expected, model)
+
+    def test_gemini_flash_and_pro_entries_do_not_cross_match(self) -> None:
+        pricing = Pricing()
+        # "gemini-3.8-flash" must not fall through to the older "gemini-3-flash"
+        # entry, and unlisted generations stay unpriced instead of invented.
+        flash_38 = pricing.price_for("gemini-3.8-flash")
+        flash_3 = pricing.price_for("gemini-3-flash")
+        self.assertIsNotNone(flash_38)
+        self.assertIsNotNone(flash_3)
+        assert flash_38 is not None and flash_3 is not None
+        self.assertEqual(flash_38.input, 0.75)
+        self.assertEqual(flash_3.input, 0.5)
+        self.assertIsNone(pricing.price_for("gemini-2.5-flash"))
+        self.assertIsNone(pricing.price_for("gemini-1.5-pro"))
+
+    def test_gemini_cost_uses_published_rates(self) -> None:
+        usage = Usage(input_tokens=1_000_000, cache_read=1_000_000, output_tokens=1_000_000)
+        cost = Pricing().cost("gemini-3.5-flash-lite", usage)
+        self.assertIsNotNone(cost)
+        assert cost is not None
+        self.assertAlmostEqual(cost, 0.30 + 0.03 + 2.50)
+
     def test_matches_model_fragment_case_insensitively(self) -> None:
         pricing = Pricing()
         self.assertEqual(pricing.price_for("claude-sonnet-4-5-20250929"), DEFAULT_PRICES["sonnet"])
