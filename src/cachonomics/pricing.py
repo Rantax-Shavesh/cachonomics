@@ -112,6 +112,45 @@ DEFAULT_PRICES: dict[str, Price] = {
     "gemini-3-flash": Price(
         input=0.5, output=3.0, cache_read=0.05, cache_write_5m=0.0, cache_write_1h=0.0
     ),
+    "gemini-helium": Price(
+        input=1.5, output=7.5, cache_read=0.075, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gemini-4-hydrogen": Price(
+        input=1.5, output=7.5, cache_read=0.075, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gemini-3.1-flash-lite": Price(
+        input=0.25, output=1.5, cache_read=0.025, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    # OpenCode Zen, DeepSeek and OpenRouter-listed models, snapshot 2026-12-31.
+    # Sources: the models.dev/pi.dev OpenCode Zen listings (subq-savant-1.4 at
+    # $0.10/$0.50 with $0.01 cache reads; the "-free" variants are published at
+    # $0.00/$0.00), https://api-docs.deepseek.com/quick_start/pricing (off-peak
+    # direct-API rates; peak hours 01:00-04:00 and 06:00-10:00 UTC on weekdays
+    # bill 2x, and OpenCode Zen lists deepseek-v4.1-flash at $0.12/$0.48), and
+    # the openrouter.ai listed routing price for glm-5.3-flash. Free variants
+    # price at $0 because that is their published price: this table estimates
+    # list-price cost, and those requests genuinely cost nothing. Deliberately
+    # unpriced: NVIDIA NIM models (nemotron/qwen4/inkling/kimi on
+    # integrate.api.nvidia.com) and other models without a verified per-token
+    # price for their exact hosting path - override with --pricing instead.
+    "subq-savant-1.4-free": Price(
+        input=0.0, output=0.0, cache_read=0.0, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "subq-savant-1.4": Price(
+        input=0.1, output=0.5, cache_read=0.01, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "deepseek-v4.1-flash-free": Price(
+        input=0.0, output=0.0, cache_read=0.0, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "deepseek-v4.1-flash": Price(
+        input=0.15, output=0.6, cache_read=0.003, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "deepseek-flash": Price(
+        input=0.15, output=0.6, cache_read=0.003, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "glm-5.3-flash": Price(
+        input=0.075, output=0.25, cache_read=0.015, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
 }
 
 
