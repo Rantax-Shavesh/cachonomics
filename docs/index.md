@@ -69,7 +69,9 @@ audit a session? Read the deep-dive guide:
 
 And see what real transcripts said on one machine: the
 **[case study](case-study.md)** (0% vs 95% cache hits, 1,135 hidden breaks,
-unpriced models).
+unpriced models). Every measured number behind the project - releases,
+downloads, tests, upstream PRs, application state - lives on the
+**[progress dashboard](dashboard.html)**.
 
 ## Gate it in CI
 
