@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.2] - 2026-12-31
+
+### Added
+
+- Gemini 3 generation price table, snapshot of
+  https://aistudio.google.com/docs/pricing (paid standard tier, 2026-12-30):
+  `gemini-3.8-flash` and `gemini-3.6-flash` at $0.75/$3.75, `gemini-3.5-flash-lite`
+  at $0.30/$2.50, `gemini-3.1-pro` and `gemini-3-pro` at $2/$12, and
+  `gemini-3-flash` at $0.50/$3, each with its published cache-read rate. Gemini
+  implicit caching bills no write cost, so cache writes price at $0. Long-context
+  (>200k prompt) tiers and explicit-cache storage are not modeled; cover them with
+  `--pricing`. Gemini CLI transcripts now price instead of reporting unknown
+  price. Note: the 3.8/3.6 Flash rates rise on 2027-01-01 ($1.50/$7.50/$0.15);
+  refresh the table after that date.
+
 ## [0.6.1] - 2026-12-30
 
 ### Changed
