@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.3] - 2026-12-31
+
+### Added
+
+- Price entries for the models that dominate real OpenCode histories
+  (snapshot 2026-12-31): `subq-savant-1.4` at the OpenCode Zen published
+  $0.10/$0.50 with $0.01 cache reads, `deepseek-v4.1-flash` and
+  `deepseek-flash` at DeepSeek direct-API off-peak rates ($0.15/$0.60 with
+  $0.003 cache hits; peak hours bill 2x), and `glm-5.3-flash` at the
+  OpenRouter listed routing price ($0.075/$0.25/$0.015). The officially free
+  variants `subq-savant-1.4-free` and `deepseek-v4.1-flash-free` price at $0
+  because that is their published price. Also added the Gemini family models
+  `gemini-helium` and `gemini-4-hydrogen` ($1.50/$7.50/$0.075) and
+  `gemini-3.1-flash-lite` ($0.25/$1.50/$0.025) from the Google AI Studio
+  pricing page. NVIDIA NIM models stay deliberately unpriced until a
+  verified per-token price exists for their hosting path; unverified models
+  keep reporting unknown price instead of guessing.
+
 ## [0.6.2] - 2026-12-31
 
 ### Added
