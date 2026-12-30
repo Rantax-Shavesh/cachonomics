@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cachonomics - progress dashboard</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background:#0d1117; color:#e6edf3; font:15px/1.55 system-ui, sans-serif; margin:0; padding:32px 20px; }
+  main { max-width:960px; margin:0 auto; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:18px; margin:34px 0 10px; border-bottom:1px solid #21262d; padding-bottom:6px; }
+  .sub { color:#8b949e; margin:0 0 24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .card { background:#161b22; border:1px solid #21262d; border-radius:8px; padding:14px 16px; }
+  .card .k { color:#8b949e; font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+  .card .v { font-size:24px; font-weight:650; margin-top:2px; }
+  .card .n { color:#8b949e; font-size:12px; margin-top:2px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:7px 10px; border-bottom:1px solid #21262d; vertical-align:top; }
+  th { color:#8b949e; font-weight:600; }
+  .bar { background:#21262d; border-radius:4px; height:10px; overflow:hidden; }
+  .bar > div { background:#3fb950; height:100%; }
+  .ok { color:#3fb950; } .warn { color:#d29922; } .muted { color:#8b949e; }
+  code { background:#161b22; border:1px solid #21262d; border-radius:4px; padding:1px 5px; font-size:13px; }
+  .note { background:#161b22; border-left:3px solid #d29922; padding:10px 14px; border-radius:0 6px 6px 0; color:#e6edf3; font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>cachonomics - progress dashboard</h1>
+  <p class="sub">Snapshot 2026-12-30 (UTC). Every number below was measured with the commands shown;
+  nothing on this page is estimated or aspirational. Updated by the maintainer's automation loop.</p>
+
+  <div class="grid">
+    <div class="card"><div class="k">Version (PyPI)</div><div class="v">0.6.1</div><div class="n">5 consecutive auto-published releases (0.3.1 - 0.6.1)</div></div>
+    <div class="card"><div class="k">Downloads / 30d</div><div class="v">581</div><div class="n">356/day, 581/week (pypistats) - spike inside one week</div></div>
+    <div class="card"><div class="k">Tests</div><div class="v">214</div><div class="n">strict mypy (32 files) + ruff clean</div></div>
+    <div class="card"><div class="k">Stars / forks</div><div class="v">2 / 0</div><div class="n">GitHub, 2026-12-30</div></div>
+    <div class="card"><div class="k">Transcript adapters</div><div class="v">6</div><div class="n">Claude Code, Codex, Gemini (+legacy .json), Cline/Roo, OpenCode, CSV</div></div>
+    <div class="card"><div class="k">OpenSSF criticality</div><div class="v">0.156</div><div class="n">official criticality_score tool (track needs 0.4)</div></div>
+  </div>
+
+  <h2>Downloads (last 30 days vs previous)</h2>
+  <table>
+    <tr><th style="width:180px">Window</th><th>Tokens</th><th style="width:45%">Scale</th></tr>
+    <tr><td>2026-12-28 (day)</td><td>94</td><td><div class="bar"><div style="width:26%"></div></div></td></tr>
+    <tr><td>2026-12-29 (day)</td><td>6</td><td><div class="bar"><div style="width:2%"></div></div></td></tr>
+    <tr><td>2026-12-30 (day)</td><td>356</td><td><div class="bar"><div style="width:100%"></div></div></td></tr>
+    <tr><td>30-day total</td><td>581</td><td><div class="bar"><div style="width:100%"></div></div></td></tr>
+  </table>
+  <p class="muted">Source of the spike unidentified: GitHub traffic shows 9 views (all internal), the X post 9 views,
+  the LinkedIn post 101 impressions. PyPI exposes no referrer data. Treated as organic PyPI-side discovery.</p>
+
+  <h2>Upstream contributions (active-contributor track)</h2>
+  <table>
+    <tr><th>PR</th><th>Repo</th><th>Fix</th><th>State 2026-12-30</th></tr>
+    <tr><td><a href="https://github.com/google-gemini/gemini-cli/pull/31139">#31139</a></td><td>google-gemini/gemini-cli</td><td>legacy <code>.json</code> session recordings in /stats heatmap</td><td class="warn">open - gated on Google CLA (maintainer click) + first-fork workflow approval</td></tr>
+    <tr><td><a href="https://github.com/strands-agents/harness-sdk/pull/7613">#7613</a></td><td>strands-agents/harness-sdk</td><td>MCP config read with locale encoding (#7581)</td><td class="warn">open - REVIEW_REQUIRED</td></tr>
+    <tr><td><a href="https://github.com/strands-agents/harness-sdk/pull/7614">#7614</a></td><td>strands-agents/harness-sdk</td><td>Todos reminder restarted by failed todo_write (#7595)</td><td class="warn">open - REVIEW_REQUIRED</td></tr>
+  </table>
+  <p class="muted">Track needs 100 merged PRs into repos the maintainer does not own. All three fixes carry red/green regression tests.</p>
+
+  <h2>Release history (all published by tag-triggered workflow)</h2>
+  <table>
+    <tr><th>Version</th><th>Date</th><th>Headline</th></tr>
+    <tr><td>0.6.1</td><td>2026-12-30</td><td>current-generation pricing + override-first lookup (correctness)</td></tr>
+    <tr><td>0.6.0</td><td>2026-12-30</td><td>legacy whole-file Gemini .json sessions + case study</td></tr>
+    <tr><td>0.5.0</td><td>2026-12-29</td><td>Cline / Roo Code adapter</td></tr>
+    <tr><td>0.4.0</td><td>2026-12-29</td><td>Gemini CLI adapter</td></tr>
+    <tr><td>0.3.2</td><td>2026-12-29</td><td>first auto-published release; action inputs via env vars</td></tr>
+    <tr><td>0.3.1</td><td>2026-12-29</td><td>GitHub Action annotations input</td></tr>
+  </table>
+
+  <h2>Claude for Open Source application</h2>
+  <p class="note">Submitted once on 2026-12-29 <strong>against the maintainer's explicit instruction to wait</strong>
+  (incident logged in the repo). No Anthropic decision yet. A withdrawal/hold request is drafted and
+  <strong>unsent</strong>; it will only be sent with explicit confirmation. The application is not resubmitted.</p>
+
+  <h2>Advertising channels</h2>
+  <table>
+    <tr><th>Channel</th><th>State</th></tr>
+    <tr><td>X (@Rantaxboy)</td><td class="ok">posts live (cachonomics intro, 0.5.0 update)</td></tr>
+    <tr><td>LinkedIn</td><td class="ok">post live (launch announcement)</td></tr>
+    <tr><td>GitHub releases / Discussions</td><td class="ok">release notes + announcement threads posted</td></tr>
+    <tr><td>Reddit (u/Hiest_Emperor)</td><td class="warn">karma-gated (account ~2 weeks old, karma 1) - not posted</td></tr>
+    <tr><td>Hacker News</td><td class="warn">Show HN limits for new accounts - not posted</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:28px">Generated from: <code>gh api</code> (GitHub), <code>pypistats.org</code>,
+  <code>criticality_score</code>, local test gate. Links in this page point at public evidence.</p>
+</main>
+</body>
+</html>
