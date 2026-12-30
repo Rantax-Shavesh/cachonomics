@@ -13,13 +13,23 @@ license-files = ["LICENSE"]
 authors = [{ name = "Cachonomics contributors" }]
 keywords = [
     "prompt-cache",
+    "prompt-caching",
     "llm",
     "agents",
     "claude-code",
+    "codex",
+    "codex-cli",
+    "gemini-cli",
+    "opencode",
+    "cline",
     "observability",
     "cli",
     "tokens",
     "cost",
+    "llm-cost",
+    "finops",
+    "ci",
+    "github-actions",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -43,8 +53,10 @@ zstd = ["zstandard"]
 cachonomics = "cachonomics.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/Rantax-Shavesh/cachonomics"
+Homepage = "https://rantax-shavesh.github.io/cachonomics/"
+Source = "https://github.com/Rantax-Shavesh/cachonomics"
 Issues = "https://github.com/Rantax-Shavesh/cachonomics/issues"
+Changelog = "https://github.com/Rantax-Shavesh/cachonomics/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]
