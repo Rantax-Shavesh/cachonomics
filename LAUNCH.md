@@ -107,6 +107,15 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   requests 1 -> 34,651 of 40,566 (85.4%), total $6.62, cache-break waste
   $1.76. Clean-room 0.6.3 install verified. 221 tests. Announced in
   Discussion #13 (comment 20941486).
+- 2026-12-31: `v0.6.4` released and **published to PyPI automatically** (run
+  `52955077760` all SUCCESS in under a minute - runners recovered; 8th
+  consecutive fully automatic release; feature PR #29 merged `8e477ac`,
+  release PR #30 merged `ab75fe1`). Gemini 4 Carbon/Neon ($4/$20/$0.20 and
+  $3/$15/$0.15) + deepseek-v4-pro off-peak ($0.66/$1.98/$0.022). Also
+  absorbed PR #28 (`43cd229`, a concurrent session's stdin-help fix) whose
+  `[Unreleased]` CHANGELOG entry became part of 0.6.4. Clean-room install
+  verified with all three entries resolving. 223 tests. Discussion #13
+  comment 20946614.
 - Upstream (active-contributor track): harness-sdk **#7630 MERGED**
   (2026-12-31T01:25Z, APPROVED) - fix for #7532 (Swarm shared_context
   leaked across calls). First merged external PR. Open: #7613, #7614,
