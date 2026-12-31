@@ -116,6 +116,14 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   `[Unreleased]` CHANGELOG entry became part of 0.6.4. Clean-room install
   verified with all three entries resolving. 223 tests. Discussion #13
   comment 20946614.
+- 2027-01-01: `v0.6.5` released and **published to PyPI automatically** (run
+  `52968728141` all SUCCESS - 9th consecutive fully automatic release; PR #31
+  merged `1f50865`, feature+release in one PR per the 0.6.2 pattern).
+  subq-savant-1.5 ($0.10/$0.50/$0.01, SubQ release post + Zen base rates) +
+  Moonshot Kimi flat rates (kimi-k3.1-pro $2/$10/$0.20, dedicated
+  kimi-k3.1-pro-highspeed $4/$20 so the longest fragment wins; no published
+  cache-write charge -> $0). Clean-room install verified all three entries
+  resolving. 224 tests. Discussion #13 announced.
 - Upstream (active-contributor track): harness-sdk **#7630 MERGED**
   (2026-12-31T01:25Z, APPROVED) - fix for #7532 (Swarm shared_context
   leaked across calls). First merged external PR. Open: #7613, #7614,
