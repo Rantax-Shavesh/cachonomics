@@ -152,6 +152,12 @@ DEFAULT_PRICES: dict[str, Price] = {
     "subq-savant-1.4": Price(
         input=0.1, output=0.5, cache_read=0.01, cache_write_5m=0.0, cache_write_1h=0.0
     ),
+    # subq-savant-1.5: the SubQ release post lists $0.10 input / $0.01 cached /
+    # $0.50 output per 1M, matching the OpenCode Zen base rates. Resellers route
+    # cheaper (OpenRouter lists $0.05/$0.005/$0.25); override with --pricing.
+    "subq-savant-1.5": Price(
+        input=0.1, output=0.5, cache_read=0.01, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
     "deepseek-v4.1-flash-free": Price(
         input=0.0, output=0.0, cache_read=0.0, cache_write_5m=0.0, cache_write_1h=0.0
     ),
@@ -168,6 +174,17 @@ DEFAULT_PRICES: dict[str, Price] = {
     ),
     "glm-5.3-flash": Price(
         input=0.075, output=0.25, cache_read=0.015, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    # Moonshot Kimi, snapshot 2026-12-31 from the platform.kimi.ai pricing docs
+    # as tabulated by independent trackers (embeddings.au, llmlearner verified
+    # 2026-11-13): flat pay-as-you-go, no context-length tiering. No cache-write
+    # charge is published, so writes price 0. The -highspeed variant has its own
+    # entry so the longest fragment wins instead of matching the pro rates.
+    "kimi-k3.1-pro": Price(
+        input=2.0, output=10.0, cache_read=0.2, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "kimi-k3.1-pro-highspeed": Price(
+        input=4.0, output=20.0, cache_read=0.2, cache_write_5m=0.0, cache_write_1h=0.0
     ),
 }
 

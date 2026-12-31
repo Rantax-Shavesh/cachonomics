@@ -132,6 +132,9 @@ class PricingTest(unittest.TestCase):
             ("google/gemini-4-carbon", (4.0, 20.0, 0.2, 0.0, 0.0)),
             ("google/gemini-4-neon", (3.0, 15.0, 0.15, 0.0, 0.0)),
             ("deepseek-v4-pro", (0.66, 1.98, 0.022, 0.0, 0.0)),
+            ("opencode/subq-savant-1.5", (0.1, 0.5, 0.01, 0.0, 0.0)),
+            ("nvidia/moonshotai/kimi-k3.1-pro", (2.0, 10.0, 0.2, 0.0, 0.0)),
+            ("kimi-k3.1-pro-highspeed", (4.0, 20.0, 0.2, 0.0, 0.0)),
         )
         for model, expected in cases:
             price = pricing.price_for(model)
@@ -170,6 +173,25 @@ class PricingTest(unittest.TestCase):
         self.assertEqual(pro.input, 0.66)
         self.assertEqual(flash.input, 0.15)
         self.assertIsNone(pricing.price_for("deepseek-v4"))
+
+    def test_similar_model_ids_do_not_cross_match(self) -> None:
+        pricing = Pricing()
+        # The -highspeed variant must win over the pro entry it contains, and
+        # subq-savant-1.5 must not resolve through the 1.4 or 1.4-free keys.
+        highspeed = pricing.price_for("kimi-k3.1-pro-highspeed")
+        pro = pricing.price_for("kimi-k3.1-pro")
+        self.assertIsNotNone(highspeed)
+        self.assertIsNotNone(pro)
+        assert highspeed is not None and pro is not None
+        self.assertEqual(highspeed.input, 4.0)
+        self.assertEqual(pro.input, 2.0)
+        savant_15 = pricing.price_for("opencode/subq-savant-1.5")
+        savant_14_free = pricing.price_for("opencode/subq-savant-1.4-free")
+        self.assertIsNotNone(savant_15)
+        self.assertIsNotNone(savant_14_free)
+        assert savant_15 is not None and savant_14_free is not None
+        self.assertEqual(savant_15.input, 0.1)
+        self.assertEqual(savant_14_free.input, 0.0)
 
     def test_models_without_verified_pricing_stay_unpriced(self) -> None:
         pricing = Pricing()
