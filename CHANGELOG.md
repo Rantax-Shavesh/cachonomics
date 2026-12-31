@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.5] - 2027-01-01
+
+### Added
+
+- Price entries for `subq-savant-1.5` ($0.10/$0.50 with $0.01 cache reads -
+  the SubQ release post lists exactly those rates and the OpenCode Zen base
+  rates agree) and the Moonshot Kimi flat pay-as-you-go rates from the
+  platform.kimi.ai pricing docs: `kimi-k3.1-pro` ($2/$10 with $0.20 cache
+  reads) plus a dedicated `kimi-k3.1-pro-highspeed` entry ($4/$20) so the
+  longest fragment wins instead of matching the pro rates. No cache-write
+  charge is published for either family, so writes price $0. Resellers route
+  cheaper than the direct API rates documented here; override with
+  `--pricing`.
+
 ## [0.6.4] - 2026-12-31
 
 ### Added
