@@ -56,7 +56,7 @@
 > Clearing up expectations:
 >
 > • Not an Anthropic product — independent, community tooling
-> • v0.6.1, new, niche on purpose
+> • v0.6.6, new, niche on purpose
 > • Doesn't touch your API keys or send anything anywhere
 >
 > It's one job: make cache efficiency visible and gateable.
@@ -87,14 +87,14 @@
 >
 > I've been building an open-source CLI to close that visibility gap: **cachonomics** (MIT, Python, zero runtime dependencies).
 >
-> It analyzes Claude Code / Codex / OpenCode sessions and shows:
+> It analyzes Claude Code / Codex / Gemini CLI / Cline / OpenCode sessions and shows:
 > • What percentage of the prompt was served from cache vs. re-processed
 > • *Why* caches broke — expired, invalidated, or compacted
 > • The estimated wasted USD cost
 >
 > The part I'd point a team lead at: it ships with CI guardrails. Flags like `--fail-over-budget` and `--fail-over-waste` make the build fail when cache efficiency regresses past a threshold — cost control treated the same way we treat test coverage. A GitHub Action and pre-commit hook are included.
 >
-> It outputs a terminal report, Markdown for CI summaries, inline GitHub Actions annotations (`--github`), and JSON for your own tooling. It is a new, independent community tool (v0.6.1) - not affiliated with or endorsed by Anthropic.
+> It outputs a terminal report, Markdown for CI summaries, inline GitHub Actions annotations (`--github`), and JSON for your own tooling. The price table covers Claude, Gemini, OpenAI and more - every entry from an official pricing page - and models without a verified price report unknown price instead of guessing. It is a new, independent community tool (v0.6.6) - not affiliated with or endorsed by Anthropic.
 >
 > Repo: https://github.com/Rantax-Shavesh/cachonomics
 >
@@ -114,7 +114,7 @@
 5. **What I found** — [YOUR NUMBER: e.g., X% of tokens were re-processed because of Y]. Include one *surprising* cache-break cause and what it meant in practice.
 6. **Fixing the biggest leak** — what I changed in my workflow/config after seeing the report, and the before/after with real numbers.
 7. **Wiring it into CI** — step-by-step: `--fail-over-budget` / `--fail-over-waste` in a GitHub Action, showing the Markdown output in a job summary, and the pre-commit hook. Include the failing-build screenshot when the gate trips.
-8. **Honest limitations** - v0.6.1, niche, transcript/CSV/SQLite input only, not an Anthropic product; estimates are estimates.
+8. **Honest limitations** - v0.6.6, niche, transcript/CSV/SQLite input only, not an Anthropic product; estimates are estimates.
 9. **Wrap-up + repo link** — CTA to run it on your own transcripts and share what it finds.
 
 **Intro (paste-ready)**
@@ -132,11 +132,11 @@
 ## 4) Show HN (post when the account is eligible)
 
 **Title:**
-> Show HN: cachonomics – prompt-cache forensics for Claude Code/Codex transcripts, with CI cost gates
+> Show HN: cachonomics – prompt-cache forensics for AI coding-agent transcripts, with CI cost gates
 
 **Body:**
 
-> cachonomics is a small MIT-licensed CLI that analyzes Claude Code / Codex transcripts, OpenCode's local SQLite store (or CSV) and answers three questions about your prompt-cache usage:
+> cachonomics is a small MIT-licensed CLI that analyzes Claude Code / Codex / Gemini CLI / Cline transcripts, OpenCode's local SQLite store (or CSV) and answers three questions about your prompt-cache usage:
 >
 > 1. How much of your prompt was served from cache vs. re-processed?
 > 2. Why did caches break — expired, invalidated, or compacted?
@@ -146,7 +146,7 @@
 >
 > The feature I found most useful is CI gating: `--fail-over-budget USD` and `--fail-over-waste USD` make the process exit non-zero when cache spend or waste crosses a threshold, so a regression in prompt-cache efficiency fails the build like a broken test would. A GitHub Action and pre-commit hook are included.
 >
-> Honest context: this is v0.6.1, new and niche - about a week old, single maintainer. It is independent community tooling, not affiliated with or endorsed by Anthropic. The cost figures are estimates derived from public pricing applied to transcript token counts, not billing data.
+> Honest context: this is v0.6.6, new and niche - a few weeks old, single maintainer. It is independent community tooling, not affiliated with or endorsed by Anthropic. The cost figures are estimates derived from public pricing applied to transcript token counts, not billing data; the price table covers Claude, Gemini, OpenAI and more, every entry from an official pricing page, and models without a verified price report unknown price instead of guessing.
 >
 > I'd genuinely appreciate feedback on: whether the "why caches broke" breakdown is actionable, and whether the CI threshold approach feels right for teams running agents in pipelines.
 >
@@ -168,7 +168,7 @@
 > **Why it fits this list:** it's developer tooling for Claude Code users focused on cost visibility, and it ships a GitHub Action + `--fail-over-budget` / `--fail-over-waste` CI gates so teams can fail builds on cache-efficiency regressions.
 >
 > **Honesty notes:**
-> - v0.6.1, early-stage, community project - not affiliated with or endorsed by Anthropic.
+> - v0.6.6, early-stage, community project - not affiliated with or endorsed by Anthropic.
 > - No fabricated metrics; the README states current adoption plainly.
 > - Listed alphabetically per the repo's conventions; happy to adjust placement or wording to match the list's style.
 
@@ -186,7 +186,7 @@
 > I kept wondering: prompt caching is supposed to make long sessions cheap, so why does my usage still add up? The answer, apparently, is that caches break — they expire, get invalidated, or get wiped by compaction — and when they do you quietly re-pay for tokens you'd already processed. Nothing surfaces this, so I wrote **cachonomics** to check.
 >
 > What it does:
-> - Reads your Claude Code (or Codex) JSONL transcripts locally — nothing is uploaded
+> - Reads your Claude Code / Codex / Gemini CLI / Cline / OpenCode transcripts locally — nothing is uploaded
 > - Shows cache-hit % vs. re-processed %, broken down by session
 > - Tells you *why* caches broke (expired / invalidated / compacted)
 > - Estimates the wasted USD from that waste
@@ -196,7 +196,7 @@
 >
 > It also has CI gates (`--fail-over-budget`, `--fail-over-waste`) that exit non-zero when spend/waste crosses a threshold, if you run agents in pipelines.
 >
-> Full context, honestly stated: it's v0.6.1, MIT, independent - not an Anthropic product, and the dollar figures are estimates from token counts, not billing data. Install is `pip install cachonomics` if you want to poke at it, but genuinely no pressure — even just being curious about your own cache-hit rate is worth a look.
+> Full context, honestly stated: it's v0.6.6, MIT, independent - not an Anthropic product, and the dollar figures are estimates from token counts, not billing data. Install is `pip install cachonomics` if you want to poke at it, but genuinely no pressure — even just being curious about your own cache-hit rate is worth a look.
 >
 > If anyone runs it and the "why" breakdown looks wrong or misleading, I'd really value issue reports. That's the part I most want to get right.
 
@@ -210,7 +210,7 @@
 2. **No astroturfing.** No fake accounts praising the tool, no "just discovered this, wow!" from alt accounts, no seeding fake testimonials. If someone genuinely discovers it, great — never manufacture the appearance of it.
 3. **No fabricated metrics.** Never claim user counts, download numbers, "thousands of developers," or savings stats that didn't come from a real run. Only the real numbers you have.
 4. **No Anthropic-adjacency overreach.** Never say "official," "endorsed by," or "partnered with" anything. Always: independent, community tooling. Don't use Anthropic's logo or imply it in branding.
-5. **No overclaiming.** It's a v0.6.1 niche tool. Say "helps you see and gate cache waste" — not "revolutionary," "game-changing," or "10x your costs."
+5. **No overclaiming.** It's a v0.6.6 niche tool. Say "helps you see and gate cache waste" — not "revolutionary," "game-changing," or "10x your costs."
 6. **No link-dropping spam.** On Reddit/HN: participate first, disclose the tool is yours, offer value (the analysis method) even to non-users. One honest post per community, not ten.
 7. **No engagement-bait editing later.** Don't silently swap in fake numbers or delete honest limitations after traction. If you update claims, they must trace to real data.
 8. **No review/comment incentives.** No "star our repo and get X," no raffles for upvotes, no paying reviewers.
@@ -252,7 +252,8 @@ disclosure everywhere ("this is mine", "not affiliated with Anthropic").
 1. ✅ Working public repo + clear README — done.
 2. ⬜ **2–3 screenshots or a short GIF of the terminal report** (the colored cache-break output is the hook). Can be generated from a real run.
 3. [x] One tagline + 60-word description - in the sections above.
-4. [x] Version references in the copy above are current (v0.6.1).
+4. [x] Version references in the copy above are current (v0.6.6).
+4b. [x] Real-run numbers available: `docs/case-study.md` has the 2026-12-29 original and the 2027-01-01 0.6.6 remeasurement (OpenCode: 41,257 requests, 93% hit, $1.96 estimated waste). Blog section 5 must still use YOUR OWN fresh run per the rule below.
 5. ⬜ Cluster Tier 1 + Tier 2 into one 24–48h launch window; reply to every comment.
 
 ### Suggested sequence (low spam-risk, builds momentum)

@@ -59,3 +59,34 @@ three sessions; the Gemini sample is three requests. None of these numbers is
 a benchmark - they are one maintainer's own transcripts, published because
 the shape of the finding (invisible cache misses, high hit rates that still
 leak, unpriced models) generalises even if the exact values do not.
+
+## Update: 2027-01-01, remeasured with `cachonomics 0.6.6`
+
+Same machine, same three datasets, three days later:
+
+| Source | Sessions | Requests | Priced | Est. cost | Est. waste | Cache hit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Claude Code JSONL | 3 | 187 | 33/187 | $14.78 | $0.00 | 0% |
+| OpenCode SQLite | 759 | 41,257 | 35,020/41,257 (84.9%) | $11.34 | $1.96 | 93% |
+| Gemini CLI JSONL | 1 | 3 | 3/3 | $0.007 | $0.00 | 54% |
+
+Three findings moved:
+
+1. **The "unpriced models" caveat mostly dissolved - honestly.** The price
+   table now spans Claude, Gemini, OpenAI and DeepSeek / Moonshot Kimi /
+   Z.ai GLM / SubQ / OpenCode Zen (every entry from an official pricing page
+   or a dated verification), so 35,020 of the OpenCode requests that were
+   unpriceable in December now carry prices. The remaining 6,237 are
+   NVIDIA NIM-hosted models with no published per-token price; the tool
+   still reports unknown price for those instead of guessing.
+2. **The Claude Code estimate moved down: $44.33 -> $14.78.** The original
+   run used 0.5.0, whose substring matching sent current-generation model
+   strings to the stale Opus-4/Sonnet-4 price entries and overestimated
+   cost - a bug cachonomics itself surfaced and fixed in 0.6.1. The other
+   154 requests run on model `auto`, which has no price entry and stays
+   unpriced.
+3. **The waste is now a number you can budget against.** The OpenCode
+   history runs at a 93% hit rate, and the cache breaks re-bill an estimated
+   $1.96 of prefix - small in absolute terms, but attributable per request
+   and gateable in CI (`--fail-over-waste`). The shape of the finding
+   did not change; what changed is that nearly every request can be priced.
