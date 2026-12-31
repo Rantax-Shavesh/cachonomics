@@ -143,9 +143,13 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   pending). #7376 verified already fixed on main via vitest; commented
   evidence on the issue instead of a duplicate PR.
 - Claude for Open Source: none of the numeric Maintainer Track thresholds are
-  met yet (2 stars, ~581 PyPI downloads/month, 1 contributor, 1 external
-  merged PR + 4 open). The only honest route now is the discretionary
-  **Ecosystem Impact Track**; draft application in
+  met yet (2 stars, **866 PyPI downloads/month** as of 2027-01-01 via
+  pypistats - up from 581 on 2026-12-30, 760 in the last week; 1 contributor,
+  1 external merged PR + 4 open; OpenSSF criticality re-measured 2027-01-01
+  with the official Go tool v2.0.4: **0.176**, up from 0.156 on 2026-12-29 -
+  deps.dev signals unavailable without GCP credentials, noted for
+  comparability; either way far below the 0.4 track). The only honest route
+  now is the discretionary **Ecosystem Impact Track**; draft application in
   `launch/CLAUDE_FOR_OPEN_SOURCE.md` (form pre-filled in the browser;
   final submit needs GitHub 2FA enabled).
 - Pending: blog cross-posts (dev.to etc.), more awesome lists, community
