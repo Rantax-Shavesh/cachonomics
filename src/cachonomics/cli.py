@@ -40,8 +40,8 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help=(
             "transcript files or directories "
-            "(default: ~/.claude/projects; '-' reads Claude or Codex JSONL from stdin, "
-            "detected from the first 100 JSON records)"
+            "(default: ~/.claude/projects; '-' reads Claude, Codex or Gemini JSONL "
+            "from stdin, detected from the first 100 JSON records)"
         ),
     )
     output = report.add_mutually_exclusive_group()
