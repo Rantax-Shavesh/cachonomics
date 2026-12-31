@@ -186,6 +186,94 @@ DEFAULT_PRICES: dict[str, Price] = {
     "kimi-k3.1-pro-highspeed": Price(
         input=4.0, output=20.0, cache_read=0.2, cache_write_5m=0.0, cache_write_1h=0.0
     ),
+    # OpenAI, snapshot 2027-01-01 from the official pricing page
+    # (https://developers.openai.com/api/docs/pricing.md), standard tier,
+    # short-context rates (requests up to 272,000 input tokens). Not modeled:
+    # long-context rates (>272K), the Batch/Flex/Priority tiers, audio and
+    # embedding prices - override with --pricing for those. OpenAI bills cache
+    # writes per retention, so the 30-minute write rate maps to
+    # ``cache_write_5m`` and the 12-hour rate to ``cache_write_1h``; the field
+    # names follow the Anthropic TTLs. Models whose published table lists no
+    # cache prices (the pro variants, and the 5.5/5.4/5.2 non-write rows) price
+    # cache reads and writes at 0 because no cache charge is published for them.
+    "gpt-6.3-astra": Price(
+        input=8.0, output=40.0, cache_read=0.4, cache_write_5m=10.0, cache_write_1h=20.0
+    ),
+    "gpt-6.2-astra": Price(
+        input=8.0, output=40.0, cache_read=0.4, cache_write_5m=10.0, cache_write_1h=20.0
+    ),
+    "gpt-6-astra": Price(
+        input=10.0, output=50.0, cache_read=1.0, cache_write_5m=12.5, cache_write_1h=25.0
+    ),
+    "gpt-6.2-sol": Price(
+        input=2.0, output=10.0, cache_read=0.1, cache_write_5m=2.5, cache_write_1h=5.0
+    ),
+    "gpt-6.1-sol": Price(
+        input=2.0, output=10.0, cache_read=0.1, cache_write_5m=2.5, cache_write_1h=5.0
+    ),
+    "gpt-6-sol": Price(
+        input=2.0, output=10.0, cache_read=0.2, cache_write_5m=2.5, cache_write_1h=5.0
+    ),
+    "gpt-6.1-terra": Price(
+        input=1.0, output=5.0, cache_read=0.05, cache_write_5m=1.25, cache_write_1h=2.5
+    ),
+    "gpt-6-luna": Price(
+        input=0.1, output=0.5, cache_read=0.01, cache_write_5m=0.125, cache_write_1h=0.25
+    ),
+    "gpt-5.6-sol": Price(
+        input=5.0, output=30.0, cache_read=0.5, cache_write_5m=6.25, cache_write_1h=12.5
+    ),
+    "gpt-5.6-terra": Price(
+        input=2.0, output=12.0, cache_read=0.2, cache_write_5m=2.5, cache_write_1h=5.0
+    ),
+    "gpt-5.6-luna": Price(
+        input=0.2, output=1.2, cache_read=0.02, cache_write_5m=0.25, cache_write_1h=0.5
+    ),
+    "gpt-5.5": Price(
+        input=5.0, output=30.0, cache_read=0.5, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gpt-5.5-pro": Price(
+        input=30.0, output=180.0, cache_read=0.0, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gpt-5.4": Price(
+        input=2.5, output=15.0, cache_read=0.25, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gpt-5.4-pro": Price(
+        input=30.0, output=180.0, cache_read=0.0, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gpt-5.4-mini": Price(
+        input=0.75, output=4.5, cache_read=0.075, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gpt-5.4-nano": Price(
+        input=0.2, output=1.25, cache_read=0.02, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gpt-5.3-codex": Price(
+        input=1.75, output=14.0, cache_read=0.175, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gpt-5-search-api": Price(
+        input=1.25, output=10.0, cache_read=0.125, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gpt-5.2": Price(
+        input=1.75, output=14.0, cache_read=0.175, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gpt-5.2-pro": Price(
+        input=21.0, output=168.0, cache_read=0.0, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gpt-5.1": Price(
+        input=1.25, output=10.0, cache_read=0.125, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gpt-4.1": Price(
+        input=2.0, output=8.0, cache_read=0.5, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gpt-4.1-mini": Price(
+        input=0.4, output=1.6, cache_read=0.1, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gpt-4o": Price(
+        input=2.5, output=10.0, cache_read=1.25, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gpt-4o-mini": Price(
+        input=0.15, output=0.6, cache_read=0.075, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
 }
 
 

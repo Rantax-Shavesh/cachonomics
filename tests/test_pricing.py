@@ -193,6 +193,74 @@ class PricingTest(unittest.TestCase):
         self.assertEqual(savant_15.input, 0.1)
         self.assertEqual(savant_14_free.input, 0.0)
 
+    def test_openai_pricing_table(self) -> None:
+        pricing = Pricing()
+        # Snapshot 2027-01-01 from the official pricing page
+        # (developers.openai.com/api/docs/pricing.md), standard short-context.
+        cases = (
+            ("gpt-6.3-astra", (8.0, 40.0, 0.4, 10.0, 20.0)),
+            ("gpt-6-luna", (0.1, 0.5, 0.01, 0.125, 0.25)),
+            ("gpt-6.1-sol", (2.0, 10.0, 0.1, 2.5, 5.0)),
+            ("gpt-6-sol", (2.0, 10.0, 0.2, 2.5, 5.0)),
+            ("gpt-5.6-terra", (2.0, 12.0, 0.2, 2.5, 5.0)),
+            ("gpt-5.5-pro", (30.0, 180.0, 0.0, 0.0, 0.0)),
+            ("gpt-5.4-mini", (0.75, 4.5, 0.075, 0.0, 0.0)),
+            ("gpt-5.3-codex", (1.75, 14.0, 0.175, 0.0, 0.0)),
+            ("openai/gpt-4.1", (2.0, 8.0, 0.5, 0.0, 0.0)),
+            ("gpt-4o-mini", (0.15, 0.6, 0.075, 0.0, 0.0)),
+        )
+        for model, expected in cases:
+            price = pricing.price_for(model)
+            self.assertIsNotNone(price, model)
+            assert price is not None
+            actual = (
+                price.input,
+                price.output,
+                price.cache_read,
+                price.cache_write_5m,
+                price.cache_write_1h,
+            )
+            self.assertEqual(actual, expected, model)
+
+    def test_openai_similar_ids_do_not_cross_match(self) -> None:
+        pricing = Pricing()
+
+        def price_of(model: str) -> Price:
+            price = pricing.price_for(model)
+            self.assertIsNotNone(price, model)
+            assert price is not None
+            return price
+
+        # The -pro/-mini/-nano suffixes must win over their base entries, and
+        # 5.6-luna / 6.1-sol must not fall through to same-tail 6.x entries.
+        self.assertEqual(price_of("gpt-5.5-pro").input, 30.0)
+        self.assertEqual(price_of("gpt-5.5").input, 5.0)
+        self.assertEqual(price_of("gpt-5.4").input, 2.5)
+        self.assertEqual(price_of("gpt-5.4-pro").input, 30.0)
+        self.assertEqual(price_of("gpt-5.4-mini").input, 0.75)
+        self.assertEqual(price_of("gpt-5.4-nano").input, 0.2)
+        self.assertEqual(price_of("gpt-4o").input, 2.5)
+        self.assertEqual(price_of("gpt-4o-mini").input, 0.15)
+        self.assertEqual(price_of("gpt-5.6-luna").input, 0.2)
+        self.assertEqual(price_of("gpt-6-luna").input, 0.1)
+        self.assertEqual(price_of("gpt-6.1-sol").cache_read, 0.1)
+        self.assertEqual(price_of("gpt-6-sol").cache_read, 0.2)
+
+    def test_openai_cache_write_mapping(self) -> None:
+        # The 30-minute write rate lands in cache_write_5m and the 12-hour
+        # rate in cache_write_1h (field names follow the Anthropic TTLs).
+        usage = Usage(
+            input_tokens=1_000_000,
+            cache_read=1_000_000,
+            cache_write_5m=1_000_000,
+            cache_write_1h=1_000_000,
+            output_tokens=1_000_000,
+        )
+        cost = Pricing().cost("gpt-6.3-astra", usage)
+        self.assertIsNotNone(cost)
+        assert cost is not None
+        self.assertAlmostEqual(cost, 8.0 + 0.4 + 10.0 + 20.0 + 40.0)
+
     def test_models_without_verified_pricing_stay_unpriced(self) -> None:
         pricing = Pricing()
         # NVIDIA NIM hosting paths and other models without a verified per-token
