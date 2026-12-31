@@ -91,23 +91,35 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   older generations kept as fallbacks) and `--pricing` overrides now win over
   built-ins. PyPI files: whl 48877 B + tar.gz 65728 B; clean-room install and
   price-table check verified. 214 tests.
-- 2026-12-31: `v0.6.2` tagged (main `f26459e`, PR #25 squash-merged): Gemini 3
-  generation price table - six entries snapshotted from
+- 2026-12-31: `v0.6.2` released and **published to PyPI automatically** (run
+  `52815144430`: build, attach, publish all SUCCESS - 6th consecutive fully
+  automatic release; the holiday runner queue backlog cleared same day).
+  Gemini 3 generation price table - six entries snapshotted from
   aistudio.google.com/docs/pricing (paid standard tier, 2026-12-30); Gemini
   implicit caching bills no writes, so `cache_write_*` price 0; >200k-prompt
-  tiers and explicit-cache storage documented as not modeled. Red/green,
-  217 tests, mypy + ruff clean locally on the merged tree; GitHub-hosted
-  runners were queue-stalled (holiday capacity), so CI and publish run
-  `52815144430` were queued at tag time - **verify PyPI serves 0.6.2 and the
-  Release assets on the next run**. Upstream: harness-sdk #7458 (steering
-  Interrupt truthiness - denials approved tools) fixed on fork branch
-  `fix/7458-interrupt-approval-truthiness` (`ebc016e`), PR creation needs the
-  user's one click (both PATs 403 cross-repo; compare URL in progress.md).
+  tiers and explicit-cache storage documented as not modeled. 217 tests.
+- 2026-12-31: `v0.6.3` released and **published to PyPI automatically** (run
+  `52818962481` all SUCCESS - 7th consecutive fully automatic release;
+  feature PR #26 merged `641fe9b`, release PR #27 merged `7f43273`).
+  OpenCode Zen / DeepSeek / OpenRouter entries + the rest of the Gemini
+  family (9 entries, every one verified against official or multi-source
+  listings; NVIDIA NIM deliberately unpriced). Real-history effect: priced
+  requests 1 -> 34,651 of 40,566 (85.4%), total $6.62, cache-break waste
+  $1.76. Clean-room 0.6.3 install verified. 221 tests. Announced in
+  Discussion #13 (comment 20941486).
+- Upstream (active-contributor track): harness-sdk **#7630 MERGED**
+  (2026-12-31T01:25Z, APPROVED) - fix for #7532 (Swarm shared_context
+  leaked across calls). First merged external PR. Open: #7613, #7614,
+  #7628 (fix for #7458 steering Interrupt truthiness), #7637 (fix for
+  #7564 legacy raw tool-result crash), gemini-cli #31139 (user Google CLA
+  pending). #7376 verified already fixed on main via vitest; commented
+  evidence on the issue instead of a duplicate PR.
 - Claude for Open Source: none of the numeric Maintainer Track thresholds are
-  met yet (2 stars, ~225 PyPI downloads/month, 1 contributor, 0 external
-  merged PRs). The only honest route now is the discretionary **Ecosystem
-  Impact Track**; draft application in `launch/CLAUDE_FOR_OPEN_SOURCE.md`
-  (form pre-filled in the browser; final submit needs GitHub 2FA enabled).
+  met yet (2 stars, ~581 PyPI downloads/month, 1 contributor, 1 external
+  merged PR + 4 open). The only honest route now is the discretionary
+  **Ecosystem Impact Track**; draft application in
+  `launch/CLAUDE_FOR_OPEN_SOURCE.md` (form pre-filled in the browser;
+  final submit needs GitHub 2FA enabled).
 - Pending: blog cross-posts (dev.to etc.), more awesome lists, community
   posts from the user's accounts.
 
