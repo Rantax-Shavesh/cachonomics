@@ -124,6 +124,17 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   kimi-k3.1-pro-highspeed $4/$20 so the longest fragment wins; no published
   cache-write charge -> $0). Clean-room install verified all three entries
   resolving. 224 tests. Discussion #13 announced.
+- 2027-01-01: `v0.6.6` released and **published to PyPI automatically** (run
+  `52987301198` all SUCCESS - 10th consecutive fully automatic release; PR #32
+  merged `74c21b2`, feature+release in one PR). **OpenAI price table**: 26
+  entries from the official pricing page (developers.openai.com/api/docs/
+  pricing.md, snapshot 2027-01-01, standard short-context): gpt-6.x family,
+  gpt-5.6/5.5/5.4 + mini/nano/pro variants, gpt-5.3-codex, gpt-5.2 (pro),
+  gpt-5.1, gpt-4.1 (mini), gpt-4o (mini), gpt-5-search-api. 30m/12h cache
+  writes map to the 5m/1h fields (Anthropic-named TTLs); Long-context,
+  Batch/Flex/Priority, audio/embedding documented as not modeled. Table now
+  spans Claude + Gemini + OpenAI + DeepSeek/Kimi/GLM/SubQ/Zen. Clean-room
+  verified. 227 tests. Discussion #13 announced.
 - Upstream (active-contributor track): harness-sdk **#7630 MERGED**
   (2026-12-31T01:25Z, APPROVED) - fix for #7532 (Swarm shared_context
   leaked across calls). First merged external PR. Open: #7613, #7614,
