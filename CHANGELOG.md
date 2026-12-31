@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.6] - 2027-01-01
+
+### Added
+
+- OpenAI price table: 26 entries from the official pricing page
+  (developers.openai.com/api/docs/pricing.md, snapshot 2027-01-01, standard
+  tier, short-context rates) - the gpt-6.x family (astra/sol/terra/luna),
+  gpt-5.6/5.5/5.4 lines with mini/nano/pro variants, `gpt-5.3-codex`,
+  gpt-5.2 (pro), gpt-5.1, gpt-4.1 (mini), gpt-4o (mini) and
+  `gpt-5-search-api`. OpenAI bills cache writes per retention: the 30-minute
+  write rate maps to `cache_write_5m`, the 12-hour rate to
+  `cache_write_1h`. Long-context rates (>272K), the Batch/Flex/Priority
+  tiers, audio and embedding prices are not modeled; models whose published
+  table lists no cache prices price cache reads/writes at $0.
+
 ## [0.6.5] - 2027-01-01
 
 ### Added
