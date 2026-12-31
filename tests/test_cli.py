@@ -81,6 +81,18 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("usage", out)
 
+    def test_stdin_help_lists_every_detected_format(self) -> None:
+        # Stdin detection supports Claude, Codex and Gemini JSONL; the help
+        # text must name all three or users will not know piping a Gemini or
+        # Codex session works.
+        out = io.StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit) as exited:
+            main(["report", "--help"])
+        self.assertEqual(exited.exception.code, 0)
+        help_text = out.getvalue()
+        for name in ("Claude", "Codex", "Gemini"):
+            self.assertIn(name, help_text)
+
     def test_ttl_flag(self) -> None:
         code, out, _ = _run(["report", str(FIXTURE), "--ttl", "1000", "--json"])
         self.assertEqual(code, 0)

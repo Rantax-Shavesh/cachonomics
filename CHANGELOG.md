@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `cachonomics report --help` now lists Gemini among the stdin-detected
+  transcript formats. The help text still said "Claude or Codex" although
+  Gemini CLI JSONL has been detected from stdin since 0.4.0; a test now pins
+  the help text to every format `parse_stdin` dispatches to.
+
 ## [0.6.3] - 2026-12-31
 
 ### Added
