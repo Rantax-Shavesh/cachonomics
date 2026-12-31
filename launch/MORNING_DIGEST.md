@@ -1,23 +1,23 @@
-# Morning digest — 2026-12-30
+# Morning digest — 2026-12-31
 
-## What changed overnight (Dec 29 evening → Dec 30 morning)
-- `bb9b7ca` docs: drafted withdrawal/hold request for the premature Claude for OSS application — new `launch/WITHDRAW_EMAIL.md` (45 lines), responding to the GitHub-2FA block on the application.
-- Three engagement-snapshot commits (`cf48f2d`, `875bdc7`, etc.) logged by the tracker.
-- CI: 3 most recent runs on `main` all green (CI 1m4s, Action smoke 15s, Pages 50s).
+## What changed overnight
+- v0.6.3 released: multi-provider price entries (OpenCode Zen, DeepSeek, OpenRouter) — PR #26 merged.
+- CI + action smoke + release workflow all **green** (latest run ~4h ago on `main`).
+- Ledger/docs updated to 221 tests.
 
-## Latest engagement (snapshot 2026-12-29T15:57Z)
-- GitHub: stars=2, forks=0, watchers=0
-- Hacker News: 0 hits
-- PyPI: 6 downloads last day, 225 last week (up from 125 the prior week)
-- Reddit: tracker blocked (403); both launch posts still removed (karma/spam filters)
+## Engagement (latest snapshot 2026-12-30T12:48Z)
+- GitHub: 2 stars, 0 forks, 0 watchers.
+- PyPI: **356 downloads last day** (up from ~6 — big spike, worth investigating source), 581 last week.
+- Hacker News: sporadic 0–1 hits.
+- Reddit: still blocked (403 on r/ClaudeAI and r/LLMDevs); launch posts remain removed per karma restrictions.
 
 ## Open PRs needing review
-- None. No open pull requests.
+- None.
 
 ## Open issues
 - None.
 
-## Anything broken / watch items
-- Reddit JSON access remains 403-blocked (longstanding, not new); scores only readable in-browser.
-- Claude for OSS application is stuck behind a GitHub-2FA block — withdrawal draft is ready in `launch/WITHDRAW_EMAIL.md`, not yet sent.
-- AUTOMATION_LOG.md does not exist yet; tracker writes only to ENGAGEMENT.md.
+## Broken / watch items
+- Nothing broken; CI fully green.
+- Watch: PyPI download spike may be bot-driven; verify before citing in launch copy.
+- Reddit account karma still gating re-posts — retry only after genuine comment activity.
