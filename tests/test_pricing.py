@@ -129,6 +129,9 @@ class PricingTest(unittest.TestCase):
             ("google/gemini-helium", (1.5, 7.5, 0.075, 0.0, 0.0)),
             ("google/gemini-4-hydrogen", (1.5, 7.5, 0.075, 0.0, 0.0)),
             ("google/gemini-3.1-flash-lite", (0.25, 1.5, 0.025, 0.0, 0.0)),
+            ("google/gemini-4-carbon", (4.0, 20.0, 0.2, 0.0, 0.0)),
+            ("google/gemini-4-neon", (3.0, 15.0, 0.15, 0.0, 0.0)),
+            ("deepseek-v4-pro", (0.66, 1.98, 0.022, 0.0, 0.0)),
         )
         for model, expected in cases:
             price = pricing.price_for(model)
@@ -156,6 +159,17 @@ class PricingTest(unittest.TestCase):
         self.assertIsNotNone(free_ds)
         assert free_ds is not None
         self.assertEqual(free_ds.output, 0.0)
+
+    def test_deepseek_pro_and_flash_entries_do_not_cross_match(self) -> None:
+        pricing = Pricing()
+        pro = pricing.price_for("deepseek-v4-pro")
+        flash = pricing.price_for("deepseek-v4.1-flash")
+        self.assertIsNotNone(pro)
+        self.assertIsNotNone(flash)
+        assert pro is not None and flash is not None
+        self.assertEqual(pro.input, 0.66)
+        self.assertEqual(flash.input, 0.15)
+        self.assertIsNone(pricing.price_for("deepseek-v4"))
 
     def test_models_without_verified_pricing_stay_unpriced(self) -> None:
         pricing = Pricing()

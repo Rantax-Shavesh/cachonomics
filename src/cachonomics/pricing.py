@@ -121,6 +121,19 @@ DEFAULT_PRICES: dict[str, Price] = {
     "gemini-3.1-flash-lite": Price(
         input=0.25, output=1.5, cache_read=0.025, cache_write_5m=0.0, cache_write_1h=0.0
     ),
+    # Gemini 4 Carbon/Neon, snapshot 2026-12-31: input/output from the official
+    # aistudio.google.com/docs/choosing-a-model table ($4/$20 and $3/$15); the
+    # 0.05x cache-read rates ($0.20 / $0.15) are the family's implicit-caching
+    # pattern (helium/hydrogen read at 0.05x today) as listed by
+    # cloud.google.com/model-garden/pricing and independent trackers. Cache
+    # writes start billing 1.25x input on 2027-01-12 per the official notice;
+    # until then they price 0.
+    "gemini-4-carbon": Price(
+        input=4.0, output=20.0, cache_read=0.2, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    "gemini-4-neon": Price(
+        input=3.0, output=15.0, cache_read=0.15, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
     # OpenCode Zen, DeepSeek and OpenRouter-listed models, snapshot 2026-12-31.
     # Sources: the models.dev/pi.dev OpenCode Zen listings (subq-savant-1.4 at
     # $0.10/$0.50 with $0.01 cache reads; the "-free" variants are published at
@@ -147,6 +160,11 @@ DEFAULT_PRICES: dict[str, Price] = {
     ),
     "deepseek-flash": Price(
         input=0.15, output=0.6, cache_read=0.003, cache_write_5m=0.0, cache_write_1h=0.0
+    ),
+    # deepseek-v4-pro, same official source and off-peak convention as above
+    # ($0.66 miss / $1.98 output / $0.022 cache hit; peak hours bill 2x).
+    "deepseek-v4-pro": Price(
+        input=0.66, output=1.98, cache_read=0.022, cache_write_5m=0.0, cache_write_1h=0.0
     ),
     "glm-5.3-flash": Price(
         input=0.075, output=0.25, cache_read=0.015, cache_write_5m=0.0, cache_write_1h=0.0
