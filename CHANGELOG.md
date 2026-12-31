@@ -4,7 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.6.4] - 2026-12-31
+
+### Added
+
+- Price entries for `gemini-4-carbon` ($4/$20 with $0.20 cache reads) and
+  `gemini-4-neon` ($3/$15 with $0.15 reads) - input/output from the official
+  aistudio.google.com choosing-a-model table, cache reads at the Gemini 4
+  family's 0.05x implicit-caching rate as listed by cloud.google.com
+  model-garden pricing and independent trackers - and `deepseek-v4-pro` at
+  DeepSeek direct-API off-peak rates ($0.66/$1.98, $0.022 cache hits; peak
+  hours bill 2x, same convention as `deepseek-flash`). Gemini 4 cache writes
+  start billing 1.25x input on 2027-01-12 per the official notice; until
+  then they price $0 like the rest of the implicit-caching family.
 
 ### Fixed
 
