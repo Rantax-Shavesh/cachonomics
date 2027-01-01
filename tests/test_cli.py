@@ -448,6 +448,30 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("cachonomics:", err)
 
+    def test_no_path_and_missing_default_dir_errors(self) -> None:
+        # No path given and ~/.claude/projects absent: a clean usage error,
+        # not a crash or a silent zero-request run.
+        with mock.patch("cachonomics.cli.DEFAULT_CLAUDE_DIR") as fake_dir:
+            fake_dir.exists.return_value = False
+            code, _, err = _run(["report"])
+        self.assertEqual(code, 1)
+        self.assertIn("no transcript path given", err)
+        self.assertIn("usage:", err)
+
+    def test_invalid_argument_values_are_rejected(self) -> None:
+        # argparse type-validator error paths: an invalid value for a typed
+        # flag must exit non-zero rather than crash or run the report.
+        for flag, value in (
+            ("--since", "not-a-date"),
+            ("--min-break-tokens", "abc"),
+            ("--fail-over-budget", "abc"),
+            ("--fail-over-waste", "abc"),
+            ("--ttl", "abc"),
+            ("--ttl", "0"),
+        ):
+            with self.subTest(flag=flag, value=value), self.assertRaises(SystemExit):
+                _run(["report", str(FIXTURE), flag, value])
+
 
 if __name__ == "__main__":
     unittest.main()
