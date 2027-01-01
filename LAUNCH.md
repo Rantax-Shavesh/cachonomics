@@ -144,6 +144,19 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   cost 2x. Clean-room verified (new rates resolve, gemini-3-flash unchanged).
   227 tests. Next scheduled change noted: Gemini 4 cache writes 1.25x input
   from 2027-01-12. Discussion #13 announced.
+- 2027-01-02: `v0.6.8` released and **published to PyPI automatically** (run
+  `53187130739` all SUCCESS - 12th consecutive fully automatic release;
+  release commit `2d45295` tagged directly - first release cut from a
+  quality/perf cycle rather than a feature PR). Memoised
+  `Pricing.price_for`: the price-table substring scan runs once per distinct
+  model, so `build_report` on a 100k-request transcript drops ~1506 ms ->
+  ~791 ms and repeated lookups ~15x faster. Plus the stale docstring example
+  fix and robustness regression tests locking in the untrusted-input paths
+  (cline/codex/opencode adapters, hostile CLI arguments). 245 tests. Dated
+  Gemini 4 cache-write pricing deliberately held out for 0.6.9 (effective
+  2027-01-12). Clean-room `pip install cachonomics==0.6.8` verified: CLI
+  exit=0, `_price_cache` present in installed source, sonnet-5 resolves.
+  Discussion #13 announced.
 - Upstream (active-contributor track): harness-sdk **#7630 MERGED**
   (2026-12-31T01:25Z, APPROVED) - fix for #7532 (Swarm shared_context
   leaked across calls). First merged external PR. Open: #7613, #7614,
@@ -156,14 +169,15 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   pypistats - up from 581 on 2026-12-30, and ACCELERATING: 1,061 in the last
   week alone vs 313 yesterday, so the weekly run-rate is ~4x the trailing
   month; 1 contributor,
-  1 external merged PR + 10 open across 4 repos; OpenSSF criticality
+  2 external merged PRs (harness-sdk #7630, osdp #440) + 11 open across
+  5 repos; OpenSSF criticality
   re-measured twice on 2027-01-01 with the official Go tool v2.0.4:
   **0.177** after 0.6.7 (0.176 earlier that day, 0.156 on 2026-12-29) -
   deps.dev signals unavailable without GCP credentials, noted for
   comparability; either way far below the 0.4 track). The only honest route
-  now is the discretionary **Ecosystem Impact Track**; draft application in
-  `launch/CLAUDE_FOR_OPEN_SOURCE.md` (form pre-filled in the browser;
-  final submit needs GitHub 2FA enabled).
+   now is the discretionary **Ecosystem Impact Track**; application in
+   `launch/CLAUDE_FOR_OPEN_SOURCE.md`; SUBMITTED 2026-12-29; awaiting
+   Anthropic's rolling review - do not resubmit while pending.
 - Pending: blog cross-posts (dev.to etc.), more awesome lists, community
   posts from the user's accounts.
 
