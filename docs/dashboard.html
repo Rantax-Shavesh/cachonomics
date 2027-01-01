@@ -399,15 +399,15 @@
   <section aria-labelledby="hero-h" style="padding-top:52px" data-reveal>
     <h1 id="hero-h">Every number measured.<br><span class="hl">Nothing invented.</span></h1>
     <p class="lede">Claude for Open Source has five numeric tracks and one discretionary
-    application. cachonomics meets none of the numeric thresholds yet, has its first
-    external merge on the board, ten mergeable PRs in the pipeline, and one pending
+    application. cachonomics meets none of the numeric thresholds yet, has two
+    external merges on the board, eleven mergeable PRs in the pipeline, and one pending
     application. Every number below was measured on 2027-01-01 with the tools listed in
     the footer; nothing is projected, and the program's terms disqualify inflated
     metrics — the honest bar is the one we hold ourselves to.</p>
     <ul class="ribbon" aria-label="Board summary">
       <li><b>0/5</b> numeric tracks met</li>
-      <li class="hot"><b>1</b> external merge</li>
-      <li><b>10</b> open PRs · <b>4</b> repos</li>
+      <li class="hot"><b>2</b> external merges</li>
+      <li><b>11</b> open PRs · <b>5</b> repos</li>
       <li><b>82</b> views on the promo thread</li>
       <li><b>1</b> application awaiting decision</li>
     </ul>
@@ -499,11 +499,11 @@
 
         <div class="track" role="listitem">
           <div class="t-name">External merged PRs<span class="t-note">into repositories the maintainer does not own</span></div>
-          <div class="t-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="1" aria-label="External merged pull requests: 1 of 100 required, 10 open and mergeable">
-            <span class="t-fill" style="--w:1%"></span>
+          <div class="t-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2" aria-label="External merged pull requests: 2 of 100 required, 11 open and mergeable">
+            <span class="t-fill" style="--w:2%"></span>
           </div>
-          <div class="t-num"><span class="cur" data-count="1">0</span><span class="sep">/</span>100</div>
-          <div class="t-status"><span class="chip chip-bad">not met</span><span class="t-gap">99 to go · <span class="trend">10 open</span> mergeable</span></div>
+          <div class="t-num"><span class="cur" data-count="2">0</span><span class="sep">/</span>100</div>
+          <div class="t-status"><span class="chip chip-bad">not met</span><span class="t-gap">98 to go · <span class="trend">11 open</span> mergeable</span></div>
         </div>
 
         <div class="track" role="listitem">
@@ -537,16 +537,16 @@
   <section aria-labelledby="pipeline-h" data-reveal>
     <div class="sec-head">
       <p class="eyebrow">03 · pipeline</p>
-      <h2 id="pipeline-h">Ten PRs out, one merged</h2>
+      <h2 id="pipeline-h">Eleven PRs out, two merged</h2>
       <p class="sub">The active-contributor track counts merged PRs into repositories the
-      maintainer does not own. Ten are open and mergeable across four repos; one is
+      maintainer does not own. Eleven are open and mergeable across five repos; two are
       merged. Every filed PR carries a regression test proven to fail before the fix.</p>
     </div>
 
     <div class="pipe">
-      <div class="card tile" data-reveal><b data-count="10">0</b><span>open PRs, awaiting review</span></div>
-      <div class="card tile" data-reveal><b class="ok" data-count="1">0</b><span>merged — harness-sdk <span class="mono">#7630</span>, 2026-12-31</span></div>
-      <div class="card tile" data-reveal><b data-count="4">0</b><span>repositories touched</span></div>
+      <div class="card tile" data-reveal><b data-count="11">0</b><span>open PRs, awaiting review</span></div>
+      <div class="card tile" data-reveal><b class="ok" data-count="2">0</b><span>merged — harness-sdk <span class="mono">#7630</span> + osdp <span class="mono">#440</span></span></div>
+      <div class="card tile" data-reveal><b data-count="6">0</b><span>repositories touched</span></div>
       <div class="card tile" data-reveal><b data-count="11">0</b><span>consecutive green auto-publish runs</span></div>
     </div>
 
@@ -626,10 +626,28 @@
             <td>include legacy <span class="mono">.json</span> session recordings in the <span class="mono">/stats</span> usage heatmap</td>
             <td class="st"><span class="chip chip-bad">blocked</span><span class="t-gap">mergeable · Google CLA and first-fork approval pending</span></td>
           </tr>
+
+          <tr class="grp">
+            <td colspan="3"><span class="repo">study8677/architecture-copilot</span><span class="chip chip-warn">1 open</span></td>
+          </tr>
+          <tr>
+            <td class="pr"><a href="https://github.com/study8677/architecture-copilot/pull/435">#435</a></td>
+            <td>recognize <span class="mono">SConstruct</span>/<span class="mono">SConscript</span> build files as Python (fix for #432)</td>
+            <td class="st"><span class="chip chip-warn">open</span><span class="t-gap">mergeable · CI green · awaiting review</span></td>
+          </tr>
+
+          <tr class="grp">
+            <td colspan="3"><span class="repo">hannahro15/open-source-discovery-platform</span><span class="chip chip-ok">1 merged</span></td>
+          </tr>
+          <tr class="merged">
+            <td class="pr"><a href="https://github.com/hannahro15/open-source-discovery-platform/pull/440">#440</a></td>
+            <td>keep partly-visible sections visible on load instead of hiding them until scroll (fix for #437) — second external merge</td>
+            <td class="st"><span class="chip chip-ok">merged</span><span class="t-gap">2027-01-01</span></td>
+          </tr>
         </tbody>
       </table>
     </div>
-    <p class="fn">Merged count against the track: 1 of 100. Each filed PR carries a
+    <p class="fn">Merged count against the track: 2 of 100. Each filed PR carries a
     regression test proven to fail before the fix and pass after it; the scan-and-file
     loop continues for unclaimed issues in repositories without CLA gates.</p>
   </section>
