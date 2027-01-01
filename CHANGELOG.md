@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.7] - 2027-01-01
+
+### Fixed
+
+- Gemini 3.8 Flash and 3.6 Flash prices updated to the doubled standard
+  rates that took effect today: $1.50/$7.50 with $0.15 cache reads (were
+  the introductory $0.75/$3.75/$0.075, which ran through 2026-12-31).
+  Leaving the old rates in the table would understate cost by 2x for every
+  3.8/3.6 Flash request. Unchanged per Google's page: 3.5-flash-lite,
+  3.1-flash-lite and the gemini-4 models show no 2027-01-01 change; the
+  next scheduled change (Gemini 4 cache writes at 1.25x input) is noted in
+  the table comment for 2027-01-12.
+
 ## [0.6.6] - 2027-01-01
 
 ### Added

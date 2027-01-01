@@ -13,7 +13,7 @@ Zero dependencies. Runs offline on the transcripts already on your disk.
 
 ```console
 $ cachonomics report
-cachonomics 0.6.6 · 2 session(s) · 6 request(s)
+cachonomics 0.6.7 · 2 session(s) · 6 request(s)
 
 tokens             cost
   prompt        115.8k     total     $0.285
@@ -163,7 +163,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Rantax-Shavesh/cachonomics@v0.6.6
+      - uses: Rantax-Shavesh/cachonomics@v0.6.7
         with:
           path: transcripts/
           # optional CI gate, passed through to `cachonomics report`
@@ -180,7 +180,7 @@ pre-commit:
 
 ```yaml
 - repo: https://github.com/Rantax-Shavesh/cachonomics
-  rev: v0.6.6
+  rev: v0.6.7
   hooks:
     - id: cachonomics
 ```
