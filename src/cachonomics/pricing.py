@@ -87,18 +87,21 @@ DEFAULT_PRICES: dict[str, Price] = {
     "haiku": Price(
         input=1.0, output=5.0, cache_read=0.1, cache_write_5m=1.25, cache_write_1h=2.0
     ),
-    # Google Gemini, snapshot 2026-12-30 from https://aistudio.google.com/docs/pricing
-    # (paid standard tier, USD per million tokens). Gemini 3 generation caching is
-    # implicit: cache reads are billed at the published cache rate and cache writes
-    # cost nothing, so the write fields stay 0. Explicit context-caching storage
-    # ($/million token-hours) and >200k-prompt tiers are not modeled; override with
-    # ``--pricing prices.json`` if your bill needs them. The 3.8/3.6 Flash rates rise
-    # on 2027-01-01 ($1.50 / $7.50 / $0.15); refresh the table after that date.
+    # Google Gemini, snapshot 2026-12-30 from https://aistudio.google.com/docs/pricing,
+    # 3.8/3.6 Flash refreshed 2027-01-01 (paid standard tier, USD per million
+    # tokens). Gemini 3 generation caching is implicit: cache reads are billed at
+    # the published cache rate and cache writes cost nothing, so the write fields
+    # stay 0. Explicit context-caching storage ($/million token-hours) and
+    # >200k-prompt tiers are not modeled; override with ``--pricing prices.json``
+    # if your bill needs them. The 3.8/3.6 Flash introductory rates ended
+    # 2026-12-31 and the doubled standard rates took effect 2027-01-01 (Google's
+    # pricing page, cross-checked against dated trackers). Next scheduled change:
+    # Gemini 4 cache writes at 1.25x input from 2027-01-12.
     "gemini-3.8-flash": Price(
-        input=0.75, output=3.75, cache_read=0.075, cache_write_5m=0.0, cache_write_1h=0.0
+        input=1.5, output=7.5, cache_read=0.15, cache_write_5m=0.0, cache_write_1h=0.0
     ),
     "gemini-3.6-flash": Price(
-        input=0.75, output=3.75, cache_read=0.075, cache_write_5m=0.0, cache_write_1h=0.0
+        input=1.5, output=7.5, cache_read=0.15, cache_write_5m=0.0, cache_write_1h=0.0
     ),
     "gemini-3.5-flash-lite": Price(
         input=0.3, output=2.5, cache_read=0.03, cache_write_5m=0.0, cache_write_1h=0.0

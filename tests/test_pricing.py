@@ -75,11 +75,12 @@ class PricingTest(unittest.TestCase):
     def test_gemini_3_generation_pricing(self) -> None:
         pricing = Pricing()
         # Snapshot 2026-12-30, https://aistudio.google.com/docs/pricing (paid
-        # standard tier). Gemini implicit caching: reads at the cache rate,
-        # writes free.
+        # standard tier), 3.8/3.6 Flash refreshed 2027-01-01 when their doubled
+        # standard rates took effect. Gemini implicit caching: reads at the
+        # cache rate, writes free.
         cases = (
-            ("gemini-3.8-flash", (0.75, 3.75, 0.075, 0.0, 0.0)),
-            ("gemini-3.6-flash", (0.75, 3.75, 0.075, 0.0, 0.0)),
+            ("gemini-3.8-flash", (1.5, 7.5, 0.15, 0.0, 0.0)),
+            ("gemini-3.6-flash", (1.5, 7.5, 0.15, 0.0, 0.0)),
             ("gemini-3.5-flash-lite", (0.3, 2.5, 0.03, 0.0, 0.0)),
             ("models/gemini-3.5-flash-lite", (0.3, 2.5, 0.03, 0.0, 0.0)),
             ("gemini-3.1-pro", (2.0, 12.0, 0.2, 0.0, 0.0)),
@@ -110,7 +111,7 @@ class PricingTest(unittest.TestCase):
         self.assertIsNotNone(flash_38)
         self.assertIsNotNone(flash_3)
         assert flash_38 is not None and flash_3 is not None
-        self.assertEqual(flash_38.input, 0.75)
+        self.assertEqual(flash_38.input, 1.5)
         self.assertEqual(flash_3.input, 0.5)
         self.assertIsNone(pricing.price_for("gemini-2.5-flash"))
         self.assertIsNone(pricing.price_for("gemini-1.5-pro"))
