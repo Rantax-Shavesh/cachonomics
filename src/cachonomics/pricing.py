@@ -6,8 +6,8 @@ model name fragment (matched case-insensitively against the model string) to
 a price object::
 
     {
-      "sonnet": {"input": 3, "output": 15, "cache_read": 0.3,
-                  "cache_write_5m": 3.75, "cache_write_1h": 6}
+      "sonnet-5": {"input": 2, "output": 10, "cache_read": 0.2,
+                   "cache_write_5m": 2.5, "cache_write_1h": 4}
     }
 
 Keys are matched against the model string as case-insensitive substrings,
