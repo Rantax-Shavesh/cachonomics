@@ -294,6 +294,11 @@ class Pricing:
         self._builtin_order = sorted(
             (key for key in self._prices if key not in kept), key=len, reverse=True
         )
+        # Memoises price_for per resolved model string. A transcript reuses a
+        # handful of models across many requests, so the substring scan runs
+        # once per distinct model instead of once per request. Safe because
+        # _prices/_override_order/_builtin_order are fixed at construction.
+        self._price_cache: dict[str, Price | None] = {}
 
     @property
     def entries(self) -> dict[str, Price]:
@@ -306,13 +311,25 @@ class Pricing:
         Override fragments are tried first, then built-in ones; within each
         group fragments match as case-insensitive substrings, longest first,
         so a specific ``opus-4`` entry beats a generic ``opus`` one.
+
+        The resolved price is memoised per lowercased model string, so the
+        substring scan runs once per distinct model rather than once per
+        request; repeated models (the common case) hit the cache.
         """
         needle = model.lower()
+        cache = self._price_cache
+        if needle in cache:
+            return cache[needle]
+        resolved: Price | None = None
         for order in (self._override_order, self._builtin_order):
             for fragment in order:
                 if fragment.lower() in needle:
-                    return self._prices[fragment]
-        return None
+                    resolved = self._prices[fragment]
+                    break
+            if resolved is not None:
+                break
+        cache[needle] = resolved
+        return resolved
 
     def cost(self, model: str, usage: Usage) -> float | None:
         """Dollar cost of one request, or None when the model has no price."""
