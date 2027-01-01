@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- `gemini-3.8-flash` and `gemini-3.6-flash` now price at their scheduled
+  2027-01-01 rates ($1.50 input / $7.50 output / $0.15 cache reads), up from
+  the introductory $0.75 / $3.75 / $0.075 that ran through 2026-12-31
+  (https://aistudio.google.com/docs/pricing). The table's standing TODO to
+  refresh after that date is done. Batch/Flex/Priority tiers and explicit-cache
+  storage remain unmodeled; override with `--pricing` if needed.
+
 ## [0.6.6] - 2027-01-01
 
 ### Added
