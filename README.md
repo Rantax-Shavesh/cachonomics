@@ -44,12 +44,14 @@ Read the write-up: **[Your prompt cache is leaking money](https://rantax-shavesh
 ```console
 pipx install cachonomics      # recommended
 # or
+brew install Rantax-Shavesh/tap/cachonomics   # macOS and Linux (Homebrew)
+# or
 uvx cachonomics report
 # or, from a checkout
 python -m pip install -e .
 ```
 
-Requires Python 3.10+. Then run it - it auto-detects `~/.claude/projects`:
+Requires Python 3.10+ (the Homebrew formula carries its own). Then run it - it auto-detects `~/.claude/projects`:
 
 ```console
 cachonomics report
