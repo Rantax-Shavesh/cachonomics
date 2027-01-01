@@ -135,6 +135,15 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   Batch/Flex/Priority, audio/embedding documented as not modeled. Table now
   spans Claude + Gemini + OpenAI + DeepSeek/Kimi/GLM/SubQ/Zen. Clean-room
   verified. 227 tests. Discussion #13 announced.
+- 2027-01-01: `v0.6.7` released and **published to PyPI automatically** (run
+  `53100502876` all SUCCESS - 11th consecutive fully automatic release; PR #34
+  merged `6bd289a`). Same-day pricing correction: Google doubled the standard
+  rates for gemini-3.8-flash / gemini-3.6-flash effective today ($0.75/$3.75/
+  $0.075 -> $1.50/$7.50/$0.15; introductory rates ran through 12-31). Table
+  comment had flagged the refresh as due today; stale rates would understate
+  cost 2x. Clean-room verified (new rates resolve, gemini-3-flash unchanged).
+  227 tests. Next scheduled change noted: Gemini 4 cache writes 1.25x input
+  from 2027-01-12. Discussion #13 announced.
 - Upstream (active-contributor track): harness-sdk **#7630 MERGED**
   (2026-12-31T01:25Z, APPROVED) - fix for #7532 (Swarm shared_context
   leaked across calls). First merged external PR. Open: #7613, #7614,
