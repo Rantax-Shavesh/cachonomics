@@ -149,11 +149,11 @@ Prices are USD per million tokens. The built-in table is a dated snapshot of off
 
 ```json
 {
-  "sonnet": {"input": 3, "output": 15, "cache_read": 0.3, "cache_write_5m": 3.75, "cache_write_1h": 6}
+  "sonnet-5": {"input": 2, "output": 10, "cache_read": 0.2, "cache_write_5m": 2.5, "cache_write_1h": 4}
 }
 ```
 
-Unknown models are reported as tokens only (`extra: ?`), never guessed. Keys match model names as case-insensitive substrings, longest first (so `opus-4` beats `opus`); a brand-new key must define all five fields or match an existing entry.
+The example mirrors the built-in snapshot, so copying it changes nothing; override when your contract, a provider change, or a model outside the table differs (a stale example price would silently mis-cost every matching transcript - the `sonnet` fragment still matches `claude-sonnet-5-...` strings). Unknown models are reported as tokens only (`extra: ?`), never guessed. Keys match model names as case-insensitive substrings, longest first (so `sonnet-5` beats `sonnet`); a brand-new key must define all five fields or match an existing entry.
 
 ## In CI
 
