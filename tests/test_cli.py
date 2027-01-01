@@ -146,6 +146,57 @@ class CliTest(unittest.TestCase):
         self.assertEqual(json.loads(out)["totals"]["requests"], 6)
         self.assertIn("skipped 1 file", err)
 
+    def test_binary_garbage_file_is_skipped_not_crashed(self) -> None:
+        # A forensic tool reads transcripts from untrusted disk state; random
+        # bytes must degrade to a clean skip, never an unhandled traceback.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "garbage.jsonl"
+            path.write_bytes(bytes(range(256)) * 16)
+            code, _out, err = _run(["report", str(path), "--no-color"])
+        self.assertIn(code, (0, 1))
+        self.assertNotIn("Traceback", err)
+
+    def test_malformed_json_lines_are_skipped_gracefully(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad.jsonl"
+            path.write_text(
+                "not json at all\n"
+                '{"uuid": "u1", "message": }\n'
+                "[[[[\n"
+                '{"message": {"usage": {"input_tokens": "NaN-string"}}}\n',
+                encoding="utf-8",
+            )
+            code, _out, err = _run(["report", str(path), "--no-color"])
+        self.assertIn(code, (0, 1))
+        self.assertNotIn("Traceback", err)
+
+    def test_oversized_single_line_is_handled(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "huge.jsonl"
+            big = json.dumps(
+                {
+                    "message": {
+                        "usage": {"input_tokens": 1},
+                        "content": [{"type": "text", "text": "x" * 200000}],
+                    }
+                }
+            )
+            path.write_text(big + "\n", encoding="utf-8")
+            code, _out, err = _run(["report", str(path), "--no-color"])
+        self.assertIn(code, (0, 1))
+        self.assertNotIn("Traceback", err)
+
+    def test_null_and_invalid_utf8_bytes_do_not_crash(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "nulls.jsonl"
+            path.write_bytes(
+                b'{"message": {"usage": {"input_tokens": 10}}}\x00\x00\n'
+                b"\x00\xfe\xff not utf8\n"
+            )
+            code, _out, err = _run(["report", str(path), "--no-color"])
+        self.assertIn(code, (0, 1))
+        self.assertNotIn("Traceback", err)
+
     def test_explicit_zst_file_without_zstd_reports_hint(self) -> None:
         with mock.patch.object(codex, "_zstandard", None), tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "rollout.jsonl.zst"
