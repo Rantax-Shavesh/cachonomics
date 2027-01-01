@@ -1,15 +1,15 @@
-# Morning digest — 2026-12-31
+# Morning digest — 2027-01-01
 
 ## What changed overnight
-- v0.6.3 released: multi-provider price entries (OpenCode Zen, DeepSeek, OpenRouter) — PR #26 merged.
-- CI + action smoke + release workflow all **green** (latest run ~4h ago on `main`).
-- Ledger/docs updated to 221 tests.
+- Three releases published + verified: 0.6.4, 0.6.5 (#31 subq-savant-1.5 + Moonshot Kimi prices), 0.6.6 (#32 OpenAI price table from official page). Ledger: 10 auto-releases, 227 tests.
+- PR #28 merged: `fix(cli)` lists Gemini in stdin help text; plus Gemini 4 Carbon/Neon + deepseek-v4-pro price entries.
+- Case study remeasured with 0.6.6: 84.9% of OpenCode requests now priced (was mostly unpriceable), 93% cache hit, $1.96 attributable waste; Claude Code cost estimate corrected $44.33 -> $14.78 (0.5.0 substring-match bug).
 
-## Engagement (latest snapshot 2026-12-30T12:48Z)
-- GitHub: 2 stars, 0 forks, 0 watchers.
-- PyPI: **356 downloads last day** (up from ~6 — big spike, worth investigating source), 581 last week.
-- Hacker News: sporadic 0–1 hits.
-- Reddit: still blocked (403 on r/ClaudeAI and r/LLMDevs); launch posts remain removed per karma restrictions.
+## Engagement (latest ENGAGEMENT.md snapshot 2026-12-30T12:48Z; newer pypistats from ledger refresh)
+- GitHub: 2 stars, 0 forks, 0 watchers. HN: 0-1 hits.
+- PyPI: 866 downloads/month, 760 last week (up from 581/wk on 2026-12-30) — real growth, source still unverified.
+- OpenSSF criticality 0.176 (up from 0.156), far below the 0.4 track; Ecosystem Impact Track remains the honest route.
+- Reddit: still blocked (403); launch posts remain removed — account karma gating.
 
 ## Open PRs needing review
 - None.
@@ -18,6 +18,6 @@
 - None.
 
 ## Broken / watch items
-- Nothing broken; CI fully green.
-- Watch: PyPI download spike may be bot-driven; verify before citing in launch copy.
-- Reddit account karma still gating re-posts — retry only after genuine comment activity.
+- Nothing broken: CI, action smoke, pages all green on `main` (latest run 2026-12-31T18:22Z); local main in sync with origin.
+- Watch: ENGAGEMENT.md snapshots stalled since 2026-12-30T12:48Z — scheduled tracker may have stopped; verify before relying on it.
+- Watch: PyPI monthly figure jumped 581 -> 866; verify source before citing in launch copy.
