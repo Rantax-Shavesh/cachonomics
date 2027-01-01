@@ -152,8 +152,10 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   pending). #7376 verified already fixed on main via vitest; commented
   evidence on the issue instead of a duplicate PR.
 - Claude for Open Source: none of the numeric Maintainer Track thresholds are
-  met yet (2 stars, **866 PyPI downloads/month** as of 2027-01-01 via
-  pypistats - up from 581 on 2026-12-30, 760 in the last week; 1 contributor,
+  met yet (2 stars, **1,179 PyPI downloads/month** as of 2027-01-01 via
+  pypistats - up from 581 on 2026-12-30, and ACCELERATING: 1,061 in the last
+  week alone vs 313 yesterday, so the weekly run-rate is ~4x the trailing
+  month; 1 contributor,
   1 external merged PR + 4 open; OpenSSF criticality re-measured 2027-01-01
   with the official Go tool v2.0.4: **0.176**, up from 0.156 on 2026-12-29 -
   deps.dev signals unavailable without GCP credentials, noted for
