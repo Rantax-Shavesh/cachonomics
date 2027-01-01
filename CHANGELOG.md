@@ -4,6 +4,30 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.8] - 2027-01-02
+
+### Changed
+
+- Memoised `Pricing.price_for`: the price-table substring scan now runs once
+  per distinct model instead of once per request. Transcripts reuse a
+  handful of models, so `build_report` on a 100k-request transcript drops
+  from ~1506 ms to ~791 ms and repeated-model lookups are ~15x faster.
+  `Pricing` state is fixed at construction, so the per-model cache cannot
+  go stale.
+
+### Fixed
+
+- The `pricing.py` module-docstring override example showed a stale sonnet
+  price triple; it now matches `examples/pricing.json` and the README
+  (sonnet-5 at 2 / 10 / 0.2 / 2.5 / 4).
+
+### Added
+
+- Robustness regression tests for the untrusted-input paths: the cline,
+  codex and opencode adapters, and the cli argument/default-path handling.
+  Malformed records, hostile token values (bool, float, non-finite,
+  negative), invalid timestamps and bad CLI arguments are locked in.
+
 ## [0.6.7] - 2027-01-01
 
 ### Fixed

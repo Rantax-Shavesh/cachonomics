@@ -165,7 +165,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Rantax-Shavesh/cachonomics@v0.6.7
+      - uses: Rantax-Shavesh/cachonomics@v0.6.8
         with:
           path: transcripts/
           # optional CI gate, passed through to `cachonomics report`
@@ -182,7 +182,7 @@ pre-commit:
 
 ```yaml
 - repo: https://github.com/Rantax-Shavesh/cachonomics
-  rev: v0.6.7
+  rev: v0.6.8
   hooks:
     - id: cachonomics
 ```
