@@ -156,8 +156,9 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   pypistats - up from 581 on 2026-12-30, and ACCELERATING: 1,061 in the last
   week alone vs 313 yesterday, so the weekly run-rate is ~4x the trailing
   month; 1 contributor,
-  1 external merged PR + 4 open; OpenSSF criticality re-measured 2027-01-01
-  with the official Go tool v2.0.4: **0.176**, up from 0.156 on 2026-12-29 -
+  1 external merged PR + 10 open across 4 repos; OpenSSF criticality
+  re-measured twice on 2027-01-01 with the official Go tool v2.0.4:
+  **0.177** after 0.6.7 (0.176 earlier that day, 0.156 on 2026-12-29) -
   deps.dev signals unavailable without GCP credentials, noted for
   comparability; either way far below the 0.4 track). The only honest route
   now is the discretionary **Ecosystem Impact Track**; draft application in
