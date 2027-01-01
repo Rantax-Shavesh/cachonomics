@@ -8,10 +8,13 @@
 ## Eligibility (verified 2027-01-01)
 
 - Rule: **>= 14 days of active development since the first commit** (commits
-  continuing after), **or 100 stars**. Repo created/first commits 2026-12-23 →
-  14 days elapse **2027-01-06**. Daily releases since (0.2.0 → 0.6.7, 11
-  published versions) satisfy "commits continuing". Submit on/after Jan 6; if
-  the bot still complains, Jan 7 is safely past the line.
+  continuing after), **or 100 stars**. Anchor verified 2027-01-01: v0.1.0 was
+  published 2026-12-23T15:13:06Z, one minute after repo creation → first
+  commit ≈ 2026-12-23T15:12Z → the 14-day mark is **2027-01-06 ≈ 15:13 UTC**.
+  Submit Jan 6 AFTER ~15:15 UTC (or Jan 7 to be unambiguous). Daily releases
+  since (0.2.0 → 0.6.7, 11 published versions) satisfy "commits continuing".
+- **Direct form URL** (the repo's only issue template):
+  https://github.com/hesreallyhim/awesome-claude-code/issues/new?template=recommend-resource.yml
 - Not listed, never submitted: verified 2027-01-01 — code search for
   "cachonomics" in the repo returns [] and issue search returns total=0.
 - Also required: open source (MIT ✓), no signup/payment (✓), Claude-Code
