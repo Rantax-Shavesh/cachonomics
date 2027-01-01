@@ -273,6 +273,78 @@ class OpencodeAdapterTest(unittest.TestCase):
         self.assertEqual(usage.cache_read, 0)
         self.assertEqual(usage.cache_write_5m, 0)
 
+    def test_malformed_data_and_non_dict_tokens_are_skipped(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "opencode.db"
+            _make_db(
+                path,
+                sessions=[("s1", None, _T0)],
+                messages=[
+                    # Carries "tokens" so it clears the SQL prefilter, but is
+                    # not valid JSON -> _load_data returns None.
+                    ("m1", "s1", "assistant", _T0, '{"tokens": '),
+                    # tokens is a string, not an object.
+                    ("m2", "s1", "assistant", _T0 + 1,
+                     json.dumps({"time": {"created": _T0}, "tokens": "not-a-dict"})),
+                    # tokens is a list, not an object.
+                    ("m3", "s1", "assistant", _T0 + 2,
+                     json.dumps({"time": {"created": _T0}, "tokens": [1, 2]})),
+                    # The only well-formed message.
+                    ("m4", "s1", "assistant", _T0 + 3,
+                     _message(_tokens(input=10, output=1), {"providerID": "p", "id": "m"})),
+                ],
+            )
+            sessions = opencode.parse_file(path)
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual([r.message_id for r in sessions[0].requests], ["m4"])
+
+    def test_model_without_provider_uses_id_only(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "opencode.db"
+            _make_db(
+                path,
+                sessions=[("s1", None, _T0)],
+                messages=[
+                    ("m1", "s1", "assistant", _T0,
+                     _message(_tokens(input=10, output=1), {"id": "lonely-model"})),
+                ],
+            )
+            sessions = opencode.parse_file(path)
+        self.assertEqual(sessions[0].requests[0].model, "lonely-model")
+
+    def test_overflow_timestamp_resolves_to_none(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "opencode.db"
+            _make_db(
+                path,
+                sessions=[("s1", None, _T0)],
+                messages=[
+                    ("m1", "s1", "assistant", 10 ** 18,
+                     _message(_tokens(input=10, output=1), {"providerID": "p", "id": "m"})),
+                ],
+            )
+            sessions = opencode.parse_file(path)
+        self.assertIsNone(sessions[0].requests[0].ts)
+
+    def test_finite_float_and_missing_token_fields_are_coerced(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "opencode.db"
+            _make_db(
+                path,
+                sessions=[("s1", None, _T0)],
+                messages=[
+                    ("m1", "s1", "assistant", _T0,
+                     _message({"input": 0, "output": 2.9,
+                               "cache": {"read": 5, "write": 0}}, None)),
+                ],
+            )
+            sessions = opencode.parse_file(path)
+        usage = sessions[0].requests[0].usage
+        # finite float 2.9 -> 2; missing reasoning -> None -> 0; output = 2 + 0.
+        self.assertEqual(usage.output_tokens, 2)
+        self.assertEqual(usage.cache_read, 5)
+        self.assertEqual(usage.input_tokens, 0)
+
     def test_unopenable_database_raises_value_error(self) -> None:
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "opencode.db"
