@@ -143,7 +143,7 @@ Token counts are clamped to `0..10^12` in every adapter. Non-finite values (`NaN
 
 ## Pricing
 
-Prices are USD per million tokens. The built-in table is a snapshot and providers change prices, so check the current numbers and override them:
+Prices are USD per million tokens. The built-in table is a dated snapshot of official pricing pages, covering Anthropic Claude, Google Gemini, OpenAI GPT, DeepSeek, Moonshot Kimi, Z.ai GLM, SubQ and OpenCode Zen models - and it gets same-day corrections for announced changes (0.6.7 carried the Gemini Flash 2027-01-01 rate doubling). Providers change prices, so check the current numbers and override them:
 
 ```json
 {
