@@ -157,6 +157,68 @@ class ClineAdapterTest(unittest.TestCase):
         loose.write_text("[]", encoding="utf-8")
         self.assertFalse(cline.matches(loose))
 
+    def test_valid_json_that_is_not_a_list_raises(self) -> None:
+        # Valid JSON, but not the array of messages the adapter requires.
+        root = Path(tempfile.mkdtemp())
+        task_dir = root / "tasks" / "1"
+        task_dir.mkdir(parents=True)
+        path = task_dir / "ui_messages.json"
+        path.write_text('{"not": "a list"}', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            cline.parse_file(path)
+
+    def test_malformed_entries_are_skipped(self) -> None:
+        # Non-dict entries, non-string text, text that is valid JSON but not an
+        # object, and text that is not valid JSON are all skipped; only the
+        # well-formed request survives.
+        good = _req(1797619201000, 300, 20, 10, 40)
+        messages: list[object] = [
+            "not a dict",
+            42,
+            {"type": "say", "say": "api_req_started", "text": 123},
+            {"type": "say", "say": "api_req_started", "text": "[1,2]"},
+            {"type": "say", "say": "api_req_started", "text": "{not json"},
+            good,
+        ]
+        root = Path(tempfile.mkdtemp())
+        task_dir = root / "saoudrizwan.claude-dev" / "tasks" / "1797619200000"
+        task_dir.mkdir(parents=True)
+        path = task_dir / "ui_messages.json"
+        path.write_text(json.dumps(messages), encoding="utf-8")
+        sessions = cline.parse_file(path)
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(len(sessions[0].requests), 1)
+
+    def test_bool_and_float_token_values_are_coerced(self) -> None:
+        # as_int: bool -> 0, finite float -> truncated toward zero, non-finite -> 0.
+        message = {
+            "ts": 1797619201000,
+            "type": "say",
+            "say": "api_req_started",
+            "text": json.dumps(
+                {
+                    "tokensIn": True,
+                    "tokensOut": 2.9,
+                    "cacheReads": 10,
+                    "cacheWrites": float("inf"),
+                }
+            ),
+        }
+        path = _write_task("saoudrizwan.claude-dev", [message])
+        usage = cline.parse_file(path)[0].requests[0].usage
+        self.assertEqual(usage.input_tokens, 0)
+        self.assertEqual(usage.output_tokens, 2)
+        self.assertEqual(usage.cache_read, 10)
+        self.assertEqual(usage.cache_write_5m, 0)
+
+    def test_bool_timestamp_resolves_to_none(self) -> None:
+        path = _write_task("saoudrizwan.claude-dev", [_req(True, 300, 20, 10, 40)])
+        self.assertIsNone(cline.parse_file(path)[0].requests[0].ts)
+
+    def test_overflow_timestamp_resolves_to_none(self) -> None:
+        path = _write_task("saoudrizwan.claude-dev", [_req(10 ** 18, 300, 20, 10, 40)])
+        self.assertIsNone(cline.parse_file(path)[0].requests[0].ts)
+
 
 if __name__ == "__main__":
     unittest.main()
