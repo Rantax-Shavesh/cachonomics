@@ -211,6 +211,51 @@ class CodexAdapterTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 codex.parse_file(path)
 
+    def test_blank_and_malformed_lines_are_skipped(self) -> None:
+        good = json.dumps(
+            {
+                "type": "event_msg",
+                "payload": {
+                    "type": "token_count",
+                    "info": {"last_token_usage": {"input_tokens": 10, "output_tokens": 1}},
+                },
+            }
+        )
+        # Blank, whitespace, non-JSON, a JSON array and a bare number are all
+        # dropped; only the well-formed token_count record survives.
+        sessions = codex.parse_lines(["", "   ", "not json at all", "[1,2,3]", "42", good])
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(len(sessions[0].requests), 1)
+        self.assertEqual(sessions[0].requests[0].usage.input_tokens, 10)
+
+    def test_token_count_with_unusable_info_is_skipped(self) -> None:
+        def rec(info: object) -> str:
+            return json.dumps(
+                {"type": "event_msg", "payload": {"type": "token_count", "info": info}}
+            )
+
+        lines = [
+            rec(None),
+            rec("not a dict"),
+            rec({}),
+            rec({"last_token_usage": None}),
+            rec({"last_token_usage": [1]}),
+            rec({"last_token_usage": {"input_tokens": 0, "output_tokens": 0}}),
+        ]
+        self.assertEqual(codex.parse_lines(lines), [])
+
+    def test_bool_and_finite_float_tokens_are_coerced(self) -> None:
+        row = {"input_tokens": True, "cached_input_tokens": 2.9, "output_tokens": 5}
+        record = {
+            "type": "event_msg",
+            "payload": {"type": "token_count", "info": {"last_token_usage": row}},
+        }
+        usage = codex.parse_lines([json.dumps(record)])[0].requests[0].usage
+        # bool -> 0; finite float 2.9 -> 2; input = max(0, 0 - 2) = 0.
+        self.assertEqual(usage.input_tokens, 0)
+        self.assertEqual(usage.cache_read, 2)
+        self.assertEqual(usage.output_tokens, 5)
+
 
 
 if __name__ == "__main__":
