@@ -157,6 +157,18 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   2027-01-12). Clean-room `pip install cachonomics==0.6.8` verified: CLI
   exit=0, `_price_cache` present in installed source, sonnet-5 resolves.
   Discussion #13 announced.
+- 2027-01-02: `v0.6.9` released and **published to PyPI automatically** (run
+  `53256017956` all SUCCESS - 13th consecutive fully automatic release.
+  Parser speed: the four `dataclasses.replace` hot-path sites (Claude dedupe /
+  chain-resolution / grouping, Gemini streaming-dedupe) now construct the
+  frozen `Request` directly; parse on the 100k fixture ~7358 -> ~5683-6482 ms
+  (total ~8451 -> ~6672-7711 ms), 2.6M fewer profiled calls. Codex adapter
+  coverage 87% -> 97% (10 robustness tests: detection contract, non-dict
+  payloads, missing-zstandard degradation, zstd tail-flush edge). 255 tests.
+  Clean-room `pip install cachonomics==0.6.9` verified (CLI exit=0, direct
+  construction present in installed source, sonnet-5 resolves). Discussion
+  #13 comment 21007308. Dated Gemini 4 cache-write pricing still held for
+  0.6.10 on 2027-01-12.
 - Upstream (active-contributor track): harness-sdk **#7630 MERGED**
   (2026-12-31T01:25Z, APPROVED) - fix for #7532 (Swarm shared_context
   leaked across calls). First merged external PR. Open: #7613, #7614,
