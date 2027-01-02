@@ -46,6 +46,54 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("sessions", out)
 
+    def test_output_writes_text_report_to_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "report.txt"
+            code, out, _ = _run(["report", str(FIXTURE), "--no-color", "-o", str(target)])
+            self.assertEqual(code, 0)
+            self.assertEqual(out, "")  # the report goes to the file, not stdout
+            content = target.read_text(encoding="utf-8")
+            self.assertIn("sessions", content)
+            self.assertIn("cache breaks", content)
+
+    def test_output_writes_json_report_to_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "report.json"
+            code, out, _ = _run(["report", str(FIXTURE), "--json", "--output", str(target)])
+            self.assertEqual(code, 0)
+            self.assertEqual(out, "")
+            doc = json.loads(target.read_text(encoding="utf-8"))
+            self.assertEqual(doc["totals"]["requests"], 6)
+
+    def test_output_writes_markdown_report_to_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "report.md"
+            code, _, _ = _run(["report", str(FIXTURE), "--markdown", "-o", str(target)])
+            self.assertEqual(code, 0)
+            self.assertIn("# Cachonomics report", target.read_text(encoding="utf-8"))
+
+    def test_output_file_is_plain_even_on_a_tty(self) -> None:
+        # A saved report must never embed ANSI colors, even when stdout looks
+        # like an interactive terminal (the text renderer would colorize then).
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "report.txt"
+            tty = mock.MagicMock()
+            tty.isatty.return_value = True
+            tty.encoding = "utf-8"  # _unicode_ok() encodes against it
+            with mock.patch("sys.stdout", tty), mock.patch("sys.stderr", io.StringIO()):
+                code = main(["report", str(FIXTURE), "--output", str(target)])
+            self.assertEqual(code, 0)
+            content = target.read_text(encoding="utf-8")
+            self.assertNotIn("\x1b[", content)
+            self.assertIn("sessions", content)
+
+    def test_output_unwritable_path_fails_cleanly(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "missing-dir" / "report.txt"
+            code, _, err = _run(["report", str(FIXTURE), "--no-color", "-o", str(target)])
+            self.assertEqual(code, 1)
+            self.assertIn("cannot write", err)
+
     def test_quiet_text_report(self) -> None:
         code, out, _ = _run(["report", str(FIXTURE), "--no-color", "--quiet"])
         self.assertEqual(code, 0)

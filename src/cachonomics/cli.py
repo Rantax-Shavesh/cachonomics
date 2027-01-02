@@ -116,6 +116,16 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     report.add_argument("--no-color", action="store_true", help="disable ANSI colors")
+    report.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        metavar="FILE",
+        help=(
+            "write the report to FILE instead of stdout (plain text when the "
+            "text renderer is used; ANSI colors are never written to a file)"
+        ),
+    )
     return parser
 
 
@@ -166,14 +176,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         min_prompt_tokens=args.min_break_tokens,
     )
     if args.as_json:
-        print(jsondoc.render(report))
+        rendered = jsondoc.render(report)
     elif args.markdown:
-        print(markdown.render(report, top=args.top))
+        rendered = markdown.render(report, top=args.top)
     elif args.github:
-        print(github.render(report, top=args.top))
+        rendered = github.render(report, top=args.top)
     else:
-        color = False if args.no_color else None
-        print(text.render(report, color=color, top=args.top, quiet=args.quiet))
+        # A saved report is plain text; ANSI colors only make sense on a tty.
+        color = False if (args.no_color or args.output is not None) else None
+        rendered = text.render(report, color=color, top=args.top, quiet=args.quiet)
+    if args.output is not None:
+        try:
+            with args.output.open("w", encoding="utf-8", newline="\n") as handle:
+                handle.write(rendered)
+        except OSError as error:
+            print(f"cachonomics: cannot write {args.output}: {error}", file=sys.stderr)
+            return 1
+    else:
+        print(rendered)
     if skipped:
         print(
             f"cachonomics: note: skipped {skipped} file(s) with no recognizable requests.",

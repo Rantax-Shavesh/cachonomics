@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `cachonomics report -o/--output FILE` writes the report to a file instead
+  of stdout, in whichever format is selected (`--json`, `--markdown`,
+  `--github` or text). A saved text report is always plain: ANSI colors are
+  never written to a file, even when stdout is an interactive terminal.
+  Unwritable paths fail with a clean per-run error (exit 1), and the CI
+  gates still apply.
+
 ### Fixed
 
 - The CSV adapter no longer crashes the whole run on structurally broken

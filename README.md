@@ -118,6 +118,11 @@ cat transcript.jsonl | cachonomics report -
 cachonomics report --markdown > report.md
 cachonomics report --json | jq .totals
 
+# save to a file instead of stdout (any format; text files stay plain,
+# never ANSI-colored — handy for CI artifacts and sharing)
+cachonomics report --markdown -o report.md
+cachonomics report -o report.txt
+
 # GitHub Actions: one warning annotation per cache break + a summary notice
 cachonomics report --github
 
