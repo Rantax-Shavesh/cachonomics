@@ -13,7 +13,7 @@ Zero dependencies. Runs offline on the transcripts already on your disk.
 
 ```console
 $ cachonomics report
-cachonomics 0.6.7 · 2 session(s) · 6 request(s)
+cachonomics 0.6.8 · 2 session(s) · 6 request(s)
 
 tokens             cost
   prompt        115.8k     total     $0.285
