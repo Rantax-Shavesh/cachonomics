@@ -210,6 +210,61 @@ class ClaudeAdapterTest(unittest.TestCase):
         self.assertEqual(second.input_tokens, 10**12)
         self.assertEqual(second.output_tokens, 0)
 
+    def test_bool_and_finite_float_token_values_are_sanitized(self) -> None:
+        # bool is an int subclass in Python but must never count as tokens;
+        # a finite float is truncated toward zero and clamped like an int.
+        lines = [
+            json.dumps(
+                {
+                    "uuid": "b1",
+                    "sessionId": "num2",
+                    "message": {
+                        "id": "b1",
+                        "model": "m",
+                        "usage": {
+                            "input_tokens": True,
+                            "cache_read_input_tokens": False,
+                            "cache_creation_input_tokens": 100.9,
+                            "output_tokens": 42.7,
+                        },
+                    },
+                }
+            ),
+        ]
+        usage = claude.parse_lines(lines)[0].requests[0].usage
+        self.assertEqual(usage.input_tokens, 0)
+        self.assertEqual(usage.cache_read, 0)
+        self.assertEqual(usage.cache_write_5m, 100)
+        self.assertEqual(usage.output_tokens, 42)
+
+    def test_non_dict_usage_is_skipped(self) -> None:
+        # A message whose usage is a string, null or number carries no tokens
+        # and must not crash the parse; the well-formed sibling still lands.
+        lines = [
+            json.dumps(
+                {"uuid": "u1", "sessionId": "s", "message": {"id": "m1", "model": "m", "usage": "nope"}}
+            ),
+            json.dumps(
+                {"uuid": "u2", "sessionId": "s", "message": {"id": "m2", "model": "m", "usage": None}}
+            ),
+            _entry("s", "u3", None, input_tokens=100),
+        ]
+        requests = claude.parse_lines(lines)[0].requests
+        self.assertEqual([request.request_id for request in requests], ["u3"])
+
+    def test_blank_lines_are_ignored(self) -> None:
+        lines = ["", "   ", "\t", "\ufeff", _entry("bl", "bl1", None, input_tokens=100)]
+        sessions = claude.parse_lines(lines)
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(len(sessions[0].requests), 1)
+
+    def test_matches_returns_false_when_file_cannot_be_read(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "locked.jsonl"
+            path.write_text('{"type":"assistant"}\n', encoding="utf-8")
+            with mock.patch.object(Path, "open", side_effect=OSError("boom")):
+                self.assertFalse(claude.matches(path))
+
     def test_each_line_is_json_parsed_once(self) -> None:
         lines = [
             _entry("p", "p1", None, input_tokens=10),
