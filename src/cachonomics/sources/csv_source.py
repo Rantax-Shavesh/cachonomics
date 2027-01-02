@@ -13,6 +13,12 @@ transcripts. When the input column is OpenAI-style ``prompt_tokens`` - which
 already includes cached tokens - the cached part is subtracted so prompts are
 not double counted. Timestamps are normalized to UTC: naive values are
 assumed to be UTC, numeric epochs (seconds or milliseconds) are converted.
+
+Structurally broken files degrade instead of crashing: undecodable bytes are
+replaced (the numeric columns still parse), a header the csv module rejects
+never gets claimed, and a field above the csv module's size limit raises
+:class:`ValueError` so the CLI reports a per-file error rather than letting
+``csv.Error`` - which is neither ``OSError`` nor ``ValueError`` - escape.
 """
 
 from __future__ import annotations
@@ -62,55 +68,67 @@ def matches(path: Path) -> bool:
     if path.suffix.lower() != ".csv":
         return False
     try:
-        with path.open(encoding="utf-8-sig", newline="") as handle:
+        with path.open(encoding="utf-8-sig", errors="replace", newline="") as handle:
             header = next(csv.reader(handle), [])
-    except OSError:
+    except (OSError, csv.Error):
         return False
     return any(name.strip().lower() in TOKEN_HEADERS for name in header)
 
 
 def parse_file(path: Path) -> list[Session]:
-    """Parse a CSV export with one request per row."""
+    """Parse a CSV export with one request per row.
+
+    Raises:
+        ValueError: If the csv module rejects the file (e.g. a field above
+            its size limit). ``csv.Error`` is not an ``OSError`` or a
+            ``ValueError``, so it is converted here: the CLI catches
+            ``ValueError`` per file and keeps the rest of the run going.
+    """
     sessions: dict[str, Session] = {}
-    with path.open(encoding="utf-8-sig", newline="") as handle:
+    with path.open(encoding="utf-8-sig", errors="replace", newline="") as handle:
         reader = csv.DictReader(handle)
-        fields = {name.strip().lower(): name for name in (reader.fieldnames or []) if name}
-        columns = {key: _column(fields, aliases) for key, aliases in ALIASES.items()}
-        for raw_row in reader:
-            row: dict[str, str] = {}
-            for raw_key, value in raw_row.items():
-                if isinstance(raw_key, str) and isinstance(value, str):
-                    row[raw_key] = value
-            cache_read = _int(row, columns["cache_read"])
-            input_tokens = _int(row, columns["input"])
-            if columns["input"] is not None and columns["input"][1] == "prompt_tokens":
-                # OpenAI-style prompt_tokens already includes cached tokens.
-                input_tokens = max(0, input_tokens - cache_read)
-            usage_1h = _int(row, columns["cache_write_1h"])
-            usage = Usage(
-                input_tokens=input_tokens,
-                cache_read=cache_read,
-                cache_write_5m=max(0, _int(row, columns["cache_write"]) - usage_1h),
-                cache_write_1h=usage_1h,
-                output_tokens=_int(row, columns["output"]),
-            )
-            if usage.is_empty():
-                continue
-            session_id = _str(row, columns["session"]) or path.stem
-            session = sessions.get(session_id)
-            if session is None:
-                session = Session(session_id=session_id, stream="main", source=NAME)
-                sessions[session_id] = session
-            session.requests.append(
-                Request(
-                    session_id=session_id,
-                    stream="main",
-                    source=NAME,
-                    model=_str(row, columns["model"]) or "unknown",
-                    ts=_parse_ts(_str(row, columns["ts"])),
-                    usage=usage,
+        try:
+            fields = {
+                name.strip().lower(): name for name in (reader.fieldnames or []) if name
+            }
+            columns = {key: _column(fields, aliases) for key, aliases in ALIASES.items()}
+            for raw_row in reader:
+                row: dict[str, str] = {}
+                for raw_key, value in raw_row.items():
+                    if isinstance(raw_key, str) and isinstance(value, str):
+                        row[raw_key] = value
+                cache_read = _int(row, columns["cache_read"])
+                input_tokens = _int(row, columns["input"])
+                if columns["input"] is not None and columns["input"][1] == "prompt_tokens":
+                    # OpenAI-style prompt_tokens already includes cached tokens.
+                    input_tokens = max(0, input_tokens - cache_read)
+                usage_1h = _int(row, columns["cache_write_1h"])
+                usage = Usage(
+                    input_tokens=input_tokens,
+                    cache_read=cache_read,
+                    cache_write_5m=max(0, _int(row, columns["cache_write"]) - usage_1h),
+                    cache_write_1h=usage_1h,
+                    output_tokens=_int(row, columns["output"]),
                 )
-            )
+                if usage.is_empty():
+                    continue
+                session_id = _str(row, columns["session"]) or path.stem
+                session = sessions.get(session_id)
+                if session is None:
+                    session = Session(session_id=session_id, stream="main", source=NAME)
+                    sessions[session_id] = session
+                session.requests.append(
+                    Request(
+                        session_id=session_id,
+                        stream="main",
+                        source=NAME,
+                        model=_str(row, columns["model"]) or "unknown",
+                        ts=_parse_ts(_str(row, columns["ts"])),
+                        usage=usage,
+                    )
+                )
+        except csv.Error as error:
+            raise ValueError(f"{path}: cannot parse CSV: {error}") from error
     result = list(sessions.values())
     for session in result:
         session.requests = sort_requests(session.requests)

@@ -197,6 +197,22 @@ class CliTest(unittest.TestCase):
         self.assertIn(code, (0, 1))
         self.assertNotIn("Traceback", err)
 
+    def test_oversized_csv_field_errors_cleanly(self) -> None:
+        # csv.Error is neither OSError nor ValueError; before the adapter
+        # converted it, this crashed the whole run with a traceback.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "huge.csv"
+            path.write_text(
+                "timestamp,input_tokens,notes\n2026-01-01T10:00:00Z,10,"
+                + "x" * 200_000
+                + "\n",
+                encoding="utf-8",
+            )
+            code, _out, err = _run(["report", str(path), "--json"])
+        self.assertEqual(code, 1)
+        self.assertNotIn("Traceback", err)
+        self.assertIn("cannot parse CSV", err)
+
     def test_explicit_zst_file_without_zstd_reports_hint(self) -> None:
         with mock.patch.object(codex, "_zstandard", None), tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "rollout.jsonl.zst"

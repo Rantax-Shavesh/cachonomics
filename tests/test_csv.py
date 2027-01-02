@@ -117,6 +117,47 @@ class CsvAdapterTest(unittest.TestCase):
         self.assertEqual(usage.input_tokens, 0)
         self.assertEqual(usage.output_tokens, 10)
 
+    def test_oversized_field_raises_value_error(self) -> None:
+        # csv.Error (field above the module's 131072-char limit) is neither
+        # OSError nor ValueError; parse_file must convert it so the CLI
+        # reports a per-file error instead of crashing with a traceback.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "huge.csv"
+            big = "x" * 200_000
+            path.write_text(
+                f"timestamp,input_tokens,notes\n2026-01-01T10:00:00Z,10,{big}\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError) as ctx:
+                csv_source.parse_file(path)
+        self.assertIn("cannot parse CSV", str(ctx.exception))
+        self.assertIn("field larger than field limit", str(ctx.exception))
+
+    def test_oversized_header_field_is_not_claimed(self) -> None:
+        # matches() peeks at the header only: a csv.Error there must degrade
+        # to "not my file", never propagate.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "huge_header.csv"
+            path.write_text(
+                "timestamp," + "n" * 200_000 + ",input_tokens\n2026-01-01,10\n",
+                encoding="utf-8",
+            )
+            self.assertFalse(csv_source.matches(path))
+
+    def test_invalid_utf8_bytes_are_replaced_not_raised(self) -> None:
+        # Transcripts on disk are untrusted: undecodable bytes become
+        # replacement characters so the numeric columns still parse.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "latin1.csv"
+            path.write_bytes(
+                "timestamp,input_tokens,notes\n2026-01-01T10:00:00Z,10,caf\xe9\n".encode(
+                    "latin-1"
+                )
+            )
+            self.assertTrue(csv_source.matches(path))
+            requests = csv_source.parse_file(path)[0].requests
+        self.assertEqual(requests[0].usage.input_tokens, 10)
+
     def test_non_finite_and_absurd_values_are_sanitized(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "bad.csv"
