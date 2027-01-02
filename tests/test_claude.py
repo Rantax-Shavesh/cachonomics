@@ -240,17 +240,18 @@ class ClaudeAdapterTest(unittest.TestCase):
     def test_non_dict_usage_is_skipped(self) -> None:
         # A message whose usage is a string, null or number carries no tokens
         # and must not crash the parse; the well-formed sibling still lands.
+        def entry(uuid: str, usage: Any) -> str:
+            message = {"id": f"msg-{uuid}", "model": "m", "usage": usage}
+            return json.dumps({"uuid": uuid, "sessionId": "s", "message": message})
+
         lines = [
-            json.dumps(
-                {"uuid": "u1", "sessionId": "s", "message": {"id": "m1", "model": "m", "usage": "nope"}}
-            ),
-            json.dumps(
-                {"uuid": "u2", "sessionId": "s", "message": {"id": "m2", "model": "m", "usage": None}}
-            ),
-            _entry("s", "u3", None, input_tokens=100),
+            entry("u1", "nope"),
+            entry("u2", None),
+            entry("u3", 12345),
+            _entry("s", "u4", None, input_tokens=100),
         ]
         requests = claude.parse_lines(lines)[0].requests
-        self.assertEqual([request.request_id for request in requests], ["u3"])
+        self.assertEqual([request.request_id for request in requests], ["u4"])
 
     def test_blank_lines_are_ignored(self) -> None:
         lines = ["", "   ", "\t", "\ufeff", _entry("bl", "bl1", None, input_tokens=100)]
