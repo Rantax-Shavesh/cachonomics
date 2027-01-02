@@ -30,7 +30,7 @@
     --line-soft: #1a222d;
     --text: #e9eef5;
     --muted: #97a2b1;
-    --faint: #68737f;
+    --faint: #7c8794;
     --accent: #46d68c;
     --accent-dim: rgba(70, 214, 140, 0.13);
     --warn: #e0b34d;
@@ -274,6 +274,10 @@
   .rel-note b { color: var(--accent); font-weight: 650; }
 
   .dl-panel { padding: 20px; position: sticky; top: 20px; }
+  /* Real-results card: spacing from the class, numeric columns right-aligned
+     so money and counts scan down a column instead of down a ragged edge. */
+  .results { margin-top: 18px; position: static; }
+  .results th:not(:first-child), .results td:not(:first-child) { text-align: right; }
   .dl-big { font-family: var(--mono); font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
   .dl-big small { font-size: 14px; color: var(--muted); font-weight: 400; margin-left: 8px; letter-spacing: 0; }
   .dl-sub { margin: 10px 0 0; font-size: 13.5px; color: var(--muted); }
@@ -319,7 +323,7 @@
     background: linear-gradient(180deg, var(--panel-hi), var(--panel-lo));
     border: 1px solid var(--line);
     border-left: 3px solid var(--warn);
-    border-radius: 12px;
+    border-radius: 14px;
     padding: 18px 20px;
     font-size: 14px;
     box-shadow: var(--shadow);
@@ -371,7 +375,9 @@
     .vital:nth-child(even) { border-left: 1px solid var(--line-soft); padding-left: 18px; }
     .track { grid-template-columns: 1fr auto; }
     .t-name { grid-column: 1; grid-row: 1; }
-    .t-status { grid-column: 2; grid-row: 1; }
+    /* The nowrap status text forces a wide auto column and overflows the
+       document on very narrow screens; let it wrap below the chip instead. */
+    .t-status { grid-column: 2; grid-row: 1; white-space: normal; text-align: right; }
     .t-meter { grid-column: 1 / -1; grid-row: 2; }
     .t-num { grid-column: 1 / -1; grid-row: 3; text-align: left; }
   }
@@ -396,19 +402,19 @@
 
 <main id="main" class="wrap">
 
-  <section aria-labelledby="hero-h" style="padding-top:52px" data-reveal>
+  <section aria-labelledby="hero-h" data-reveal>
     <h1 id="hero-h">Every number measured.<br><span class="hl">Nothing invented.</span></h1>
     <p class="lede">Claude for Open Source has five numeric tracks and one discretionary
     application. cachonomics meets none of the numeric thresholds yet, has two
-    external merges on the board, eleven mergeable PRs in the pipeline, and one pending
+    external merges on the board, thirteen mergeable PRs in the pipeline, and one pending
     application. Every number below was measured on 2027-01-02 with the tools listed in
     the footer; nothing is projected, and the program's terms disqualify inflated
     metrics — the honest bar is the one we hold ourselves to.</p>
     <ul class="ribbon" aria-label="Board summary">
       <li><b>0/5</b> numeric tracks met</li>
       <li class="hot"><b>2</b> external merges</li>
-      <li><b>11</b> open PRs · <b>5</b> repos</li>
-      <li><b>85</b> views on the promo thread</li>
+      <li><b>13</b> open PRs · <b>5</b> repos</li>
+      <li><b>99</b> views on the promo thread</li>
       <li><b>1</b> application awaiting decision</li>
     </ul>
   </section>
@@ -463,8 +469,8 @@
       </article>
     </div>
 
-    <div class="card dl-panel" data-reveal style="margin-top:18px">
-      <h3 style="margin-bottom:14px">Real results on real transcripts</h3>
+    <div class="card dl-panel results" data-reveal>
+      <h3>Real results on real transcripts</h3>
       <div class="table-scroll">
         <table>
           <thead>
@@ -524,11 +530,11 @@
 
         <div class="track" role="listitem">
           <div class="t-name">External merged PRs<span class="t-note">into repositories the maintainer does not own</span></div>
-          <div class="t-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2" aria-label="External merged pull requests: 2 of 100 required, 11 open and mergeable">
+          <div class="t-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2" aria-label="External merged pull requests: 2 of 100 required, 13 open and mergeable">
             <span class="t-fill" style="--w:2%"></span>
           </div>
           <div class="t-num"><span class="cur" data-count="2">0</span><span class="sep">/</span>100</div>
-          <div class="t-status"><span class="chip chip-bad">not met</span><span class="t-gap">98 to go · <span class="trend">11 open</span> mergeable</span></div>
+          <div class="t-status"><span class="chip chip-bad">not met</span><span class="t-gap">98 to go · <span class="trend">13 open</span> mergeable</span></div>
         </div>
 
         <div class="track" role="listitem">
@@ -562,14 +568,14 @@
   <section aria-labelledby="pipeline-h" data-reveal>
     <div class="sec-head">
       <p class="eyebrow">03 · pipeline</p>
-      <h2 id="pipeline-h">Eleven PRs out, two merged</h2>
+      <h2 id="pipeline-h">Thirteen PRs out, two merged</h2>
       <p class="sub">The active-contributor track counts merged PRs into repositories the
-      maintainer does not own. Eleven are open and mergeable across five repos; two are
+      maintainer does not own. Thirteen are open and mergeable across five repos; two are
       merged. Every filed PR carries a regression test proven to fail before the fix.</p>
     </div>
 
     <div class="pipe">
-      <div class="card tile" data-reveal><b data-count="11">0</b><span>open PRs, awaiting review</span></div>
+      <div class="card tile" data-reveal><b data-count="13">0</b><span>open PRs, awaiting review</span></div>
       <div class="card tile" data-reveal><b class="ok" data-count="2">0</b><span>merged — harness-sdk <span class="mono">#7630</span> + osdp <span class="mono">#440</span></span></div>
       <div class="card tile" data-reveal><b data-count="6">0</b><span>repositories touched</span></div>
       <div class="card tile" data-reveal><b data-count="13">0</b><span>consecutive green auto-publish runs</span></div>
@@ -582,7 +588,7 @@
         </thead>
         <tbody>
           <tr class="grp">
-            <td colspan="3"><span class="repo">strands-agents/harness-sdk</span><span class="chip chip-ok">1 merged</span><span class="chip chip-warn">4 open</span></td>
+            <td colspan="3"><span class="repo">strands-agents/harness-sdk</span><span class="chip chip-ok">1 merged</span><span class="chip chip-warn">5 open</span></td>
           </tr>
           <tr class="merged">
             <td class="pr"><a href="https://github.com/strands-agents/harness-sdk/pull/7630">#7630</a></td>
@@ -609,9 +615,14 @@
             <td>pass legacy raw tool-result content through unknown blocks (fix for #7564)</td>
             <td class="st"><span class="chip chip-warn">open</span><span class="t-gap">mergeable · awaiting review</span></td>
           </tr>
+          <tr>
+            <td class="pr"><a href="https://github.com/strands-agents/harness-sdk/pull/7661">#7661</a></td>
+            <td>opt-in env knob strips per-call IDs from exported metric attributes (fix for #7660)</td>
+            <td class="st"><span class="chip chip-warn">open</span><span class="t-gap">mergeable · awaiting review</span></td>
+          </tr>
 
           <tr class="grp">
-            <td colspan="3"><span class="repo">strands-agents/evals</span><span class="chip chip-warn">4 open</span></td>
+            <td colspan="3"><span class="repo">strands-agents/evals</span><span class="chip chip-warn">5 open</span></td>
           </tr>
           <tr>
             <td class="pr"><a href="https://github.com/strands-agents/evals/pull/795">#795</a></td>
@@ -631,6 +642,11 @@
           <tr>
             <td class="pr"><a href="https://github.com/strands-agents/evals/pull/798">#798</a></td>
             <td>convert parented Langfuse AGENT observations to Agent type</td>
+            <td class="st"><span class="chip chip-warn">open</span><span class="t-gap">mergeable · awaiting review</span></td>
+          </tr>
+          <tr>
+            <td class="pr"><a href="https://github.com/strands-agents/evals/pull/799">#799</a></td>
+            <td>opt-in <span class="mono">strict_bool</span> for Equals: tell booleans from numbers</td>
             <td class="st"><span class="chip chip-warn">open</span><span class="t-gap">mergeable · awaiting review</span></td>
           </tr>
 
@@ -681,8 +697,8 @@
     <div class="sec-head">
       <p class="eyebrow">04 · momentum</p>
       <h2 id="momentum-h">What shipped, and what the numbers did</h2>
-      <p class="sub">Twelve versions in four days, every one tag-triggered and verified.
-      The download curve that follows it.</p>
+      <p class="sub">Seventeen releases since December 23; the last thirteen tag-triggered
+      and fully automatic, every one verified. The download curve that follows it.</p>
     </div>
 
     <ul class="dist" aria-label="Distribution channels">
@@ -770,7 +786,7 @@
       </div>
 
       <div class="card dl-panel">
-        <h3 style="margin-bottom:14px">Downloads, last three days</h3>
+        <h3>Downloads, last three days</h3>
         <div class="dl-big"><span data-count="1389">0</span><small>in the last 30 days</small></div>
         <p class="dl-sub"><b>1,268</b> in the last week alone — 91% of the trailing month's
         volume landed inside it, as the promo window opened. Prior month: 581.</p>
@@ -787,7 +803,7 @@
     </div>
 
     <div class="vitals" aria-label="Project vitals">
-      <div class="vital"><b data-count="255">0</b><span>tests passing</span></div>
+      <div class="vital"><b data-count="261">0</b><span>tests passing</span></div>
       <div class="vital"><b data-count="6">0</b><span>transcript adapters</span></div>
       <div class="vital"><b data-count="32">0</b><span>files under strict mypy</span></div>
       <div class="vital"><b data-count="13">0</b><span>consecutive green auto-publishes</span></div>
@@ -807,11 +823,11 @@
     <div class="reach">
       <div>
         <div class="chan">
-          <span>X, @Rantaxboy <a href="https://x.com/Rantaxboy/status/2138948427199476053">(promo thread)</a><span class="why">99 views and climbing · launch and update posts published</span></span>
+          <span>X, @Rantaxboy <a href="https://x.com/Rantaxboy/status/2138948427199476053">(promo thread)</a><span class="why">99 views and climbing · launch, update and real-results posts published</span></span>
           <span class="chip chip-ok">live</span>
         </div>
         <div class="chan">
-          <span>LinkedIn <a href="https://www.linkedin.com/feed/update/urn:li:activity:7544715301288992768/">(post)</a><span class="why">launch announcement published · 0 reactions so far</span></span>
+          <span>LinkedIn <a href="https://www.linkedin.com/feed/update/urn:li:activity:7544715301288992768/">(post)</a><span class="why">launch + real-results posts published · 0 reactions so far</span></span>
           <span class="chip chip-ok">live</span>
         </div>
         <div class="chan">
