@@ -258,5 +258,103 @@ class CodexAdapterTest(unittest.TestCase):
 
 
 
+    def test_matches_rejects_other_extensions(self) -> None:
+        with TemporaryDirectory() as tmp:
+            for name in ("notes.txt", "data.json"):
+                path = Path(tmp) / name
+                path.write_text('{"type":"session_meta","payload":{}}\n', encoding="utf-8")
+                self.assertFalse(codex.matches(path), name)
+
+    def test_matches_skips_blank_lines_before_marker(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rollout.jsonl"
+            path.write_text(
+                '\n   \n{"type":"session_meta","payload":{"session_id":"s"}}\n', encoding="utf-8"
+            )
+            self.assertTrue(codex.matches(path))
+
+    def test_matches_gives_up_after_peek_limit(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rollout.jsonl"
+            junk = "".join('{"type":"other","payload":{}}\n' for _ in range(25))
+            marker = '{"type":"session_meta","payload":{"session_id":"s"}}\n'
+            path.write_text(junk + marker, encoding="utf-8")
+            # The marker sits on line 26, past the 20-line peek: not a match.
+            self.assertFalse(codex.matches(path))
+
+    def test_matches_returns_false_for_unreadable_path(self) -> None:
+        self.assertFalse(codex.matches(Path("does-not-exist.jsonl")))
+        # A directory also raises OSError at open time.
+        with TemporaryDirectory() as tmp:
+            self.assertFalse(codex.matches(Path(tmp)))
+
+    def test_matches_zst_follows_zstandard_availability(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rollout.jsonl.zst"
+            # Detection for .zst is name + library based; content is irrelevant.
+            path.write_bytes(b"\x28\xb5\x2f\xfd")
+            self.assertEqual(codex.matches(path), codex.zstd_available())
+            with mock.patch.object(codex, "_zstandard", None):
+                self.assertFalse(codex.matches(path))
+
+    def test_zstd_available_reflects_module_state(self) -> None:
+        self.assertIsInstance(codex.zstd_available(), bool)
+        with mock.patch.object(codex, "_zstandard", None):
+            self.assertFalse(codex.zstd_available())
+
+    def test_parse_zst_without_zstandard_raises_helpful_error(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rollout.jsonl.zst"
+            path.write_bytes(b"\x28\xb5\x2f\xfd" + b"data")
+            with mock.patch.object(codex, "_zstandard", None), self.assertRaises(ValueError) as ctx:
+                codex.parse_file(path)
+        self.assertIn("zstandard", str(ctx.exception))
+
+    def test_load_zstandard_survives_import_error(self) -> None:
+        with mock.patch("importlib.import_module", side_effect=ImportError):
+            self.assertIsNone(codex._load_zstandard())
+
+    def test_parse_lines_skips_non_dict_payload(self) -> None:
+        good = json.dumps(
+            {
+                "type": "event_msg",
+                "payload": {
+                    "type": "token_count",
+                    "info": {"last_token_usage": {"input_tokens": 10, "output_tokens": 1}},
+                },
+            }
+        )
+        hostile = [
+            '{"type":"event_msg","payload":"oops"}',
+            '{"type":"event_msg","payload":[1,2]}',
+            '{"type":"session_meta","payload":42}',
+            '{"type":"turn_context","payload":null}',
+        ]
+        sessions = codex.parse_lines(hostile + [good])
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(len(sessions[0].requests), 1)
+
+    @unittest.skipUnless(zstandard is not None, "zstandard not installed")
+    def test_real_zstd_without_trailing_newline_still_parses(self) -> None:
+        turns = (
+            '{"type":"turn_context","timestamp":"2026-01-01T00:00:00Z",'
+            '"payload":{"model":"gpt-5-codex"}}\n'
+        )
+        # Deliberately no trailing newline: the tail flush must still yield it.
+        event = (
+            '{"type":"event_msg","timestamp":"2026-01-01T00:00:01Z",'
+            '"payload":{"type":"token_count","info":{"last_token_usage":'
+            '{"input_tokens":10,"output_tokens":1}}}}'
+        )
+        blob = zstandard.ZstdCompressor().compress((turns + event).encode("utf-8"))
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rollout.jsonl.zst"
+            path.write_bytes(blob)
+            sessions = codex.parse_file(path)
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(len(sessions[0].requests), 1)
+        self.assertEqual(sessions[0].requests[0].model, "gpt-5-codex")
+
+
 if __name__ == "__main__":
     unittest.main()
