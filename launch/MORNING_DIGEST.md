@@ -1,23 +1,23 @@
-# Morning digest — 2027-01-01
+# Morning digest — 2027-01-02
 
 ## What changed overnight
-- Three releases published + verified: 0.6.4, 0.6.5 (#31 subq-savant-1.5 + Moonshot Kimi prices), 0.6.6 (#32 OpenAI price table from official page). Ledger: 10 auto-releases, 227 tests.
-- PR #28 merged: `fix(cli)` lists Gemini in stdin help text; plus Gemini 4 Carbon/Neon + deepseek-v4-pro price entries.
-- Case study remeasured with 0.6.6: 84.9% of OpenCode requests now priced (was mostly unpriceable), 93% cache hit, $1.96 attributable waste; Claude Code cost estimate corrected $44.33 -> $14.78 (0.5.0 substring-match bug).
+- Two more releases published + verified: 0.6.7 (Gemini 3.8/3.6 Flash doubled rates, #34) and 0.6.8. Ledger: 12 consecutive auto-publishes, 245 tests.
+- Test-hardening wave: hostile-input regression tests for cli/opencode/codex/cline parsers; `price_for` memoised (perf).
+- Dashboard full visual revamp + live-signals section; launch kit grew: Jan-2027 promo pack, awesome-claude-code submission kit (Jan 6 eligibility), dev.to article draft, Homebrew tap line.
+- Local checkout was 32 commits behind; fast-forwarded to origin/main before this digest.
 
-## Engagement (latest ENGAGEMENT.md snapshot 2026-12-30T12:48Z; newer pypistats from ledger refresh)
-- GitHub: 2 stars, 0 forks, 0 watchers. HN: 0-1 hits.
-- PyPI: 866 downloads/month, 760 last week (up from 581/wk on 2026-12-30) — real growth, source still unverified.
-- OpenSSF criticality 0.176 (up from 0.156), far below the 0.4 track; Ecosystem Impact Track remains the honest route.
-- Reddit: still blocked (403); launch posts remain removed — account karma gating.
+## Engagement (ENGAGEMENT.md tracker still stalled at 2026-12-30T12:48Z; newer figures from dashboard/ledger)
+- PyPI: 1,179 downloads/mo, 1,061/wk — accelerating (was 866/mo yesterday).
+- X: 85 views, 1 follower-class traction; LinkedIn: 94 impressions. GitHub: 2 stars. HN: no hits.
+- Reddit: still blocked (403); launch posts removed — karma gating, do not repost yet.
 
 ## Open PRs needing review
-- None.
+- #33 "auto: apply the scheduled 2027-01-01 Gemini 3.8/3.6 Flash rate increase" — all 9 checks green, but #34 already shipped this as 0.6.7. Likely duplicate: review and close, or merge if it differs.
 
 ## Open issues
 - None.
 
 ## Broken / watch items
-- Nothing broken: CI, action smoke, pages all green on `main` (latest run 2026-12-31T18:22Z); local main in sync with origin.
-- Watch: ENGAGEMENT.md snapshots stalled since 2026-12-30T12:48Z — scheduled tracker may have stopped; verify before relying on it.
-- Watch: PyPI monthly figure jumped 581 -> 866; verify source before citing in launch copy.
+- Nothing broken: CI, action smoke, pages all green on `main` (latest run 2027-01-01T19:29Z).
+- Watch: ENGAGEMENT.md scheduled tracker has produced no snapshot since 2026-12-30 — 3rd day stalled; verify the job.
+- Watch: awesome-claude-code submission eligibility window opens Jan 6 (~15:13 UTC) — kit is ready in launch/.
