@@ -40,7 +40,6 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Iterable
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -196,11 +195,19 @@ def _sessions_from_records(
             # A streaming update of the same record: keep the newest usage and
             # timestamp, never double count.
             current = requests[index]
-            requests[index] = replace(
-                current,
-                usage=usage,
-                ts=ts if ts is not None else current.ts,
+            # Direct construction: dataclasses.replace was the biggest
+            # parse-stage hotspot on large transcripts (~12us/call).
+            requests[index] = Request(
+                session_id=current.session_id,
+                stream=current.stream,
+                source=current.source,
                 model=model_name if model_name != "unknown" else current.model,
+                ts=ts if ts is not None else current.ts,
+                usage=usage,
+                tool_before=current.tool_before,
+                message_id=current.message_id,
+                request_id=current.request_id,
+                prev_id=current.prev_id,
             )
             continue
         seen[key] = len(requests)

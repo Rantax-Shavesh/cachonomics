@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -133,8 +132,22 @@ def parse_lines(lines: Iterable[str], origin: str = "<stdin>") -> list[Session]:
             )
         if dedupe_key in seen:
             index = seen[dedupe_key]
-            if usage.total_tokens > candidates[index].usage.total_tokens:
-                candidates[index] = replace(candidates[index], usage=usage)
+            current = candidates[index]
+            if usage.total_tokens > current.usage.total_tokens:
+                # Direct construction: dataclasses.replace was the biggest
+                # parse-stage hotspot on large transcripts (~12us/call).
+                candidates[index] = Request(
+                    session_id=current.session_id,
+                    stream=current.stream,
+                    source=current.source,
+                    model=current.model,
+                    ts=current.ts,
+                    usage=usage,
+                    tool_before=current.tool_before,
+                    message_id=current.message_id,
+                    request_id=current.request_id,
+                    prev_id=current.prev_id,
+                )
             continue
         is_side = bool(obj.get("isSidechain"))
         key = (session_id, "subagent" if is_side else "main")
@@ -185,7 +198,18 @@ def _resolve_chains(
         stream = _stream_of(uuid, parents, sidechain, stream_memo)
         parent = parents.get(uuid)
         tool = _nearest_tool(parent, parents, tools, tool_memo) if parent else None
-        requests[index] = replace(request, prev_id=prev_id, stream=stream, tool_before=tool)
+        requests[index] = Request(
+            session_id=request.session_id,
+            stream=stream,
+            source=request.source,
+            model=request.model,
+            ts=request.ts,
+            usage=request.usage,
+            tool_before=tool,
+            message_id=request.message_id,
+            request_id=request.request_id,
+            prev_id=prev_id,
+        )
 
 
 def _chain_is_acyclic(
@@ -321,7 +345,23 @@ def _group(requests: list[Request], legacy_stream: dict[int, str]) -> list[Sessi
         if key not in sessions:
             order.append(key)
             sessions[key] = Session(session_id=request.session_id, stream=name, source=NAME)
-        sessions[key].requests.append(replace(request, stream=name))
+        if request.stream == name:
+            sessions[key].requests.append(request)
+        else:
+            sessions[key].requests.append(
+                Request(
+                    session_id=request.session_id,
+                    stream=name,
+                    source=request.source,
+                    model=request.model,
+                    ts=request.ts,
+                    usage=request.usage,
+                    tool_before=request.tool_before,
+                    message_id=request.message_id,
+                    request_id=request.request_id,
+                    prev_id=request.prev_id,
+                )
+            )
     result: list[Session] = []
     for key in order:
         session = sessions[key]
