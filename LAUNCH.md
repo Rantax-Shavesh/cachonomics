@@ -172,7 +172,8 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   2 external merged PRs (harness-sdk #7630, osdp #440) + 11 open across
   5 repos; OpenSSF criticality
   re-measured twice on 2027-01-01 with the official Go tool v2.0.4:
-  **0.177** after 0.6.7 (0.176 earlier that day, 0.156 on 2026-12-29) -
+  **0.180** after 0.6.8 (re-measured 2027-01-02; 0.177 after 0.6.7, 0.176
+  earlier on 01-01, 0.156 on 2026-12-29) -
   deps.dev signals unavailable without GCP credentials, noted for
   comparability; either way far below the 0.4 track). The only honest route
    now is the discretionary **Ecosystem Impact Track**; application in
