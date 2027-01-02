@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- The CSV adapter no longer crashes the whole run on structurally broken
+  files. `csv.Error` (raised for a field above the csv module's 131072-char
+  limit) is neither `OSError` nor `ValueError`, so it escaped the CLI's
+  per-file error handling with a traceback; `parse_file` now converts it to
+  a `ValueError` and `matches` treats an unreadable header as "not my file".
+  Files are also opened with `errors="replace"` like the other adapters, so
+  undecodable bytes degrade to replacement characters instead of aborting
+  the report.
+
 ## [0.6.9] - 2027-01-02
 
 ### Changed
