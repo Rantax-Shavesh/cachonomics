@@ -12,7 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
-from cachonomics.cli import _merge_sessions, main
+from cachonomics.analyze import merge_sessions
+from cachonomics.cli import main
 from cachonomics.model import Request, Session, Usage
 from cachonomics.sources import codex
 
@@ -386,7 +387,7 @@ class CliTest(unittest.TestCase):
             Session(session_id="same", stream="main", source="alpha", requests=[request]),
             Session(session_id="same", stream="main", source="beta", requests=[request]),
         ]
-        self.assertEqual(len(_merge_sessions(sessions)), 2)
+        self.assertEqual(len(merge_sessions(sessions)), 2)
 
     def test_fingerprint_includes_model(self) -> None:
         ts = datetime(2026, 1, 1, tzinfo=timezone.utc)
@@ -405,7 +406,7 @@ class CliTest(unittest.TestCase):
             )
             for model in ("alpha", "beta")
         ]
-        merged = _merge_sessions(sessions)
+        merged = merge_sessions(sessions)
         self.assertEqual(len(merged[0].requests), 2)
 
     def test_fail_over_waste_notes_unpriced_requests(self) -> None:

@@ -11,11 +11,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from cachonomics import __version__
-from cachonomics.analyze import build_report
-from cachonomics.model import Request, Session, sort_requests
+from cachonomics.analyze import build_report, merge_sessions
+from cachonomics.model import Session
 from cachonomics.pricing import Pricing
 from cachonomics.render import github, jsondoc, markdown, text
-from cachonomics.sources import codex, load_file, parse_stdin
+from cachonomics.sources import codex, discover_files, load_file, parse_stdin
+from cachonomics.watch import DEFAULT_INTERVAL_SECONDS, run_watch
 
 DEFAULT_CLAUDE_DIR = Path.home() / ".claude" / "projects"
 
@@ -126,6 +127,43 @@ def build_parser() -> argparse.ArgumentParser:
             "text renderer is used; ANSI colors are never written to a file)"
         ),
     )
+    watch = sub.add_parser(
+        "watch",
+        help="watch transcripts live and alert on new cache breaks",
+        description=(
+            "Poll transcript files and print one line per NEW cache break as it "
+            "happens, so habits can be fixed mid-session. The first scan prints "
+            "only a status line; later scans alert on breaks they have not seen."
+        ),
+    )
+    watch.add_argument(
+        "paths",
+        nargs="*",
+        type=Path,
+        metavar="PATH",
+        help=(
+            "transcript files or directories "
+            "(default: ~/.claude/projects; missing paths are retried each scan)"
+        ),
+    )
+    watch.add_argument(
+        "--interval",
+        type=_positive_float,
+        default=DEFAULT_INTERVAL_SECONDS,
+        metavar="SECONDS",
+        help="seconds between scans (default: 5)",
+    )
+    watch.add_argument(
+        "--once",
+        action="store_true",
+        help="scan once, print the status line and exit (for cron/CI)",
+    )
+    watch.add_argument(
+        "--pricing",
+        type=Path,
+        metavar="FILE",
+        help="JSON pricing overrides (see README)",
+    )
     return parser
 
 
@@ -134,6 +172,26 @@ def main(argv: Sequence[str] | None = None) -> int:
     _configure_output()
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "watch":
+        try:
+            watch_pricing = Pricing.from_file(args.pricing) if args.pricing else Pricing()
+        except (OSError, ValueError) as error:
+            print(f"cachonomics: {error}", file=sys.stderr)
+            return 1
+        watch_paths = list(args.paths)
+        if not watch_paths:
+            if DEFAULT_CLAUDE_DIR.exists():
+                watch_paths = [DEFAULT_CLAUDE_DIR]
+            else:
+                print(
+                    "cachonomics: no transcript path given and ~/.claude/projects does not exist.",
+                    file=sys.stderr,
+                )
+                print("usage: cachonomics watch PATH [PATH ...]", file=sys.stderr)
+                return 1
+        return run_watch(
+            watch_paths, pricing=watch_pricing, interval=args.interval, once=args.once
+        )
     if args.command != "report":
         parser.print_help()
         return 2
@@ -239,7 +297,7 @@ def _collect(paths: Sequence[Path]) -> tuple[list[Session], int, list[str]]:
                 continue
             files = [path]
         else:
-            files = _discover(path)
+            files = discover_files(path)
         for file in files:
             try:
                 loaded = load_file(file)
@@ -254,59 +312,7 @@ def _collect(paths: Sequence[Path]) -> tuple[list[Session], int, list[str]]:
                 skipped += 1
                 continue
             sessions.extend(parsed)
-    return _merge_sessions(sessions), skipped, errors
-
-
-def _merge_sessions(sessions: list[Session]) -> list[Session]:
-    """Merge streams repeated across files (backups, copies).
-
-    Sessions are keyed by source, id and stream: the same id from two
-    different adapters is not the same conversation. Requests are matched by
-    message id, or by a timestamp+usage fingerprint when the adapter has no
-    message id, so copied Codex rollouts or CSV exports collapse instead of
-    double counting.
-    """
-    merged: dict[tuple[str, str, str], Session] = {}
-    order: list[tuple[str, str, str]] = []
-    for session in sessions:
-        key = (session.source, session.session_id, session.stream)
-        target = merged.get(key)
-        if target is None:
-            merged[key] = Session(
-                session_id=session.session_id,
-                stream=session.stream,
-                source=session.source,
-                requests=list(session.requests),
-            )
-            order.append(key)
-            continue
-        seen = {_request_key(request) for request in target.requests}
-        for request in session.requests:
-            fingerprint = _request_key(request)
-            if fingerprint in seen:
-                continue
-            seen.add(fingerprint)
-            target.requests.append(request)
-        target.requests = sort_requests(target.requests)
-    return [merged[key] for key in order]
-
-
-def _request_key(request: Request) -> tuple[object, ...]:
-    """Identity of a request for duplicate detection across copied files."""
-    if request.message_id is not None:
-        return ("id", request.message_id)
-    usage = request.usage
-    ts = request.ts.timestamp() if request.ts is not None else None
-    return (
-        "fingerprint",
-        ts,
-        request.model,
-        usage.input_tokens,
-        usage.cache_read,
-        usage.cache_write_5m,
-        usage.cache_write_1h,
-        usage.output_tokens,
-    )
+    return merge_sessions(sessions), skipped, errors
 
 
 def _configure_output() -> None:
@@ -329,16 +335,6 @@ def _force_utf8(stream: object) -> None:
     if callable(reconfigure):
         with contextlib.suppress(OSError, ValueError):
             reconfigure(encoding="utf-8", errors="replace")
-
-
-def _discover(directory: Path) -> list[Path]:
-    files: list[Path] = []
-    # ``session-*.json`` are legacy whole-file Gemini recordings; a bare
-    # ``*.json`` glob would drag every unrelated JSON file (package manifests,
-    # source maps, ...) into the scan.
-    for pattern in ("*.jsonl", "*.jsonl.zst", "session-*.json", "*.csv", "*.db"):
-        files.extend(sorted(p for p in directory.rglob(pattern) if p.is_file()))
-    return files
 
 
 def _filter_sessions(
@@ -377,6 +373,16 @@ def _parse_since(value: str) -> datetime:
         ) from error
     # Report timestamps are displayed in UTC; a date without a zone means UTC.
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def _positive_float(value: str) -> float:
+    try:
+        number = float(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(f"invalid number {value!r}") from error
+    if not math.isfinite(number) or number <= 0:
+        raise argparse.ArgumentTypeError("must be a positive number")
+    return number
 
 
 def _non_negative_int(value: str) -> int:

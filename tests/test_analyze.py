@@ -281,6 +281,50 @@ class AggregateTest(unittest.TestCase):
         tip = next(t for t in tips if "No cache activity" in t)
         self.assertIn("At current table prices these requests cost $", tip)
 
+    def test_savings_opportunity_tip_names_the_biggest_lever(self) -> None:
+        report = build_report(claude.parse_file(FIXTURE), PRICING)
+        tips = recommendations(report)
+        savings = next(t for t in tips if t.startswith("Savings opportunity:"))
+        self.assertIn("$0.04", savings)  # the fixture's measured 0.03924 waste
+        self.assertIn("2 cache break(s)", savings)
+        self.assertIn("Biggest lever:", savings)
+
+    def test_savings_tip_absent_without_waste(self) -> None:
+        t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        # A clean cache-hit session: no breaks, so nothing to claim as savings.
+        sessions = [
+            _session(
+                [
+                    _request(t0, 5000, cache_write=5000),
+                    _request(t0 + timedelta(seconds=60), 5000, cache_read=5000),
+                ]
+            )
+        ]
+        tips = recommendations(build_report(sessions, PRICING))
+        self.assertFalse(any(t.startswith("Savings opportunity:") for t in tips))
+
+    def test_plan_headroom_tip_on_compaction(self) -> None:
+        t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        # The prompt shrinks to less than half -> a compaction break.
+        sessions = [
+            _session(
+                [
+                    _request(t0, 5000, cache_write=5000),
+                    _request(t0 + timedelta(seconds=60), 3900, cache_read=100),
+                ]
+            )
+        ]
+        tips = recommendations(build_report(sessions, PRICING))
+        headroom = next(t for t in tips if t.startswith("Plan headroom"))
+        self.assertIn("1 compaction(s)", headroom)
+        self.assertIn("10,000 tokens", headroom)  # the longest prompt observed
+        self.assertIn("Message-capped plans", headroom)
+
+    def test_plan_headroom_absent_without_compaction(self) -> None:
+        report = build_report(claude.parse_file(FIXTURE), PRICING)
+        tips = recommendations(report)
+        self.assertFalse(any(t.startswith("Plan headroom") for t in tips))
+
     def test_empty_report_recommendation(self) -> None:
         tips = recommendations(build_report([], PRICING))
         self.assertTrue(any("No requests found" in tip for tip in tips))

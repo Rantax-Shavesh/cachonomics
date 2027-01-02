@@ -8,6 +8,19 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `cachonomics watch PATH...`: live mode - polls transcript files and prints
+  one line per NEW cache break as it happens, so habits can be fixed
+  mid-session (`--once` for cron/CI, `--interval` for the scan period). The
+  first scan seeds silently (pre-existing breaks are not alert noise);
+  per-file mtime/size parsing keeps idle watches cheap; corrupt files warn
+  once per signature; missing paths are retried each scan.
+- "Savings opportunity" tip: the measured waste, its share of the estimated
+  spend, and the single cause worth fixing first - every number comes from
+  the report itself, nothing is projected.
+- "Plan headroom" tip for flat-rate users: compaction count and the longest
+  prompt observed, with the honest framing that message-capped plans are not
+  stretched by cache savings - the levers there are session length and
+  prefix stability.
 - `cachonomics report -o/--output FILE` writes the report to a file instead
   of stdout, in whichever format is selected (`--json`, `--markdown`,
   `--github` or text). A saved text report is always plain: ANSI colors are

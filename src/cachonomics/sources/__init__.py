@@ -32,6 +32,20 @@ _PEEK_JSON_LINES = 100
 _PEEK_RAW_LINES = 10000
 _CODEX_MARKERS = frozenset({"session_meta", "turn_context", "event_msg"})
 
+# File patterns any adapter might claim when scanning a directory.
+# ``session-*.json`` are legacy whole-file Gemini recordings; a bare ``*.json``
+# glob would drag every unrelated JSON file (package manifests, source maps,
+# ...) into the scan.
+_DISCOVERY_PATTERNS = ("*.jsonl", "*.jsonl.zst", "session-*.json", "*.csv", "*.db")
+
+
+def discover_files(directory: Path) -> list[Path]:
+    """Files under ``directory`` that an adapter might claim, deterministically sorted."""
+    found: set[Path] = set()
+    for pattern in _DISCOVERY_PATTERNS:
+        found.update(p for p in directory.rglob(pattern) if p.is_file())
+    return sorted(found)
+
 
 def _is_gemini_record(obj: dict[str, Any]) -> bool:
     """True for a Gemini CLI metadata or ``gemini`` token record."""

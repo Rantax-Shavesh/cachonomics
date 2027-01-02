@@ -136,6 +136,9 @@ cachonomics report --fail-over-budget 5
 
 # CI gate: exit 1 when cache breaks wasted more than this
 cachonomics report --fail-over-waste 1
+
+# watch live: one line per NEW cache break as it happens
+cachonomics watch
 ```
 
 Exit codes: `0` success, `1` no data, an input error or a failed `--fail-over-budget` / `--fail-over-waste` gate (a report still prints when some files parsed), `2` bad usage.
@@ -143,6 +146,18 @@ Exit codes: `0` success, `1` no data, an input error or a failed `--fail-over-bu
 `--since` filters requests before break detection: requests without a timestamp are dropped, and the first request at or after the cutoff has no predecessor, so a break that straddles the boundary is not reported and later causes can change. A value without a timezone is assumed UTC, matching the timestamps in the report.
 
 **Stdin detection:** when `PATH` is `-`, cachonomics scans the first 100 JSON records (up to 10,000 raw lines, skipping blanks and broken lines) for a Codex rollout marker (`session_meta`, `turn_context` or `event_msg`) or a Gemini CLI record (session metadata, or a `gemini` record with `tokens`). Lines without such a marker are parsed as Claude Code JSONL. If a marker appears after the peek limit, pass the file directly instead of piping it.
+
+## Watch mode
+
+`cachonomics watch` runs the same analysis in a polling loop over your transcript files and prints one line per **new** cache break as it happens, so a pay-as-you-go session can be fixed while it is still running instead of a week later:
+
+```console
+cachonomics watch                       # watches ~/.claude/projects every 5s
+cachonomics watch ~/.claude/projects ~/.codex/sessions --interval 10
+cachonomics watch --once                # single status line, for cron/CI
+```
+
+The first scan only seeds state and prints a status line - `watch: 2 session(s), 6 request(s), 2 break(s), hit 38%, waste $0.12` - because breaks that already existed were not caused during this watch. Every later scan alerts on breaks it has not seen, e.g. `[12:04:33] s1: new cache break (invalidated, gap 0s) - re-billed ~$0.06`. Missing paths are retried each scan, corrupt files warn once per signature, and idle directories cost nothing (per-file mtime/size parse cache). Ctrl-C exits 0.
 
 ## Supported sources
 

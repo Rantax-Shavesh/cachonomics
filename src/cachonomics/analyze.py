@@ -22,7 +22,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from cachonomics.model import Request, Session
+from cachonomics.model import Request, Session, sort_requests
 from cachonomics.pricing import Pricing
 
 DEFAULT_TTL_SECONDS = 300.0
@@ -34,6 +34,15 @@ CAUSE_EXPIRED = "expired"
 CAUSE_INVALIDATED = "invalidated"
 CAUSE_COMPACTED = "compacted"
 CAUSE_UNKNOWN = "unknown"
+
+#: Human phrases for each cause, used by the savings-opportunity tip so the
+#: "biggest lever" reads as a habit, not an enum.
+_CAUSE_PHRASES = {
+    CAUSE_EXPIRED: "idle gaps past the cache TTL",
+    CAUSE_INVALIDATED: "mid-activity prefix changes",
+    CAUSE_COMPACTED: "context compaction",
+    CAUSE_UNKNOWN: "breaks with no timestamps",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,6 +164,58 @@ class Report:
             key=lambda brk: brk.extra_cost if brk.extra_cost is not None else -math.inf,
             reverse=True,
         )
+
+
+def merge_sessions(sessions: list[Session]) -> list[Session]:
+    """Merge streams repeated across files (backups, copies).
+
+    Sessions are keyed by source, id and stream: the same id from two
+    different adapters is not the same conversation. Requests are matched by
+    message id, or by a timestamp+usage fingerprint when the adapter has no
+    message id, so copied Codex rollouts or CSV exports collapse instead of
+    double counting.
+    """
+    merged: dict[tuple[str, str, str], Session] = {}
+    order: list[tuple[str, str, str]] = []
+    for session in sessions:
+        key = (session.source, session.session_id, session.stream)
+        target = merged.get(key)
+        if target is None:
+            merged[key] = Session(
+                session_id=session.session_id,
+                stream=session.stream,
+                source=session.source,
+                requests=list(session.requests),
+            )
+            order.append(key)
+            continue
+        seen = {_request_key(request) for request in target.requests}
+        for request in session.requests:
+            fingerprint = _request_key(request)
+            if fingerprint in seen:
+                continue
+            seen.add(fingerprint)
+            target.requests.append(request)
+        target.requests = sort_requests(target.requests)
+    return [merged[key] for key in order]
+
+
+def _request_key(request: Request) -> tuple[object, ...]:
+    """Identity of a request for duplicate detection across copied files."""
+    if request.message_id is not None:
+        return ("id", request.message_id)
+    usage = request.usage
+    ts = request.ts.timestamp() if request.ts is not None else None
+    return (
+        "fingerprint",
+        ts,
+        request.model,
+        usage.input_tokens,
+        usage.cache_read,
+        usage.cache_write_5m,
+        usage.cache_write_1h,
+        usage.output_tokens,
+    )
 
 
 def build_report(
@@ -370,6 +431,56 @@ def recommendations(report: Report) -> list[str]:
             f"{compacted} break(s) came right after the context shrank sharply (compaction). "
             "Expected, but each one re-bills the remaining context."
             + _money_sentence(_grouped_extra_cost(compacted_breaks))
+        )
+    if report.wasted_cost > 0 and all_breaks:
+        # Savings opportunity: the measured waste, its share of spend, and the
+        # single cause worth fixing first. All numbers come from this report -
+        # nothing is projected.
+        group_costs: dict[str, float | None] = {
+            CAUSE_EXPIRED: _grouped_extra_cost(expired_breaks),
+            CAUSE_INVALIDATED: _grouped_extra_cost(invalidated_breaks),
+            CAUSE_COMPACTED: _grouped_extra_cost(compacted_breaks),
+            CAUSE_UNKNOWN: _grouped_extra_cost(
+                [brk for brk in all_breaks if brk.cause == CAUSE_UNKNOWN]
+            ),
+        }
+        priced = {cause: cost for cause, cost in group_costs.items() if cost}
+        if priced:
+            lever = max(priced, key=lambda cause: priced[cause])
+            lever_tail = f" (${priced[lever]:.2f})"
+        else:
+            lever = Counter(brk.cause for brk in all_breaks).most_common(1)[0][0]
+            lever_tail = ""
+        share = (
+            f" - {report.wasted_cost / report.cost:.0%} of the ${report.cost:.2f} estimated spend"
+            if report.cost
+            else ""
+        )
+        # A break can carry a cause outside the four known ones (custom
+        # transcripts); never echo an unknown cause string into the tip.
+        lever_phrase = _CAUSE_PHRASES.get(lever, "the costliest break cause")
+        tips.append(
+            f"Savings opportunity: ${report.wasted_cost:.2f} measured across "
+            f"{len(all_breaks)} cache break(s){share}. Biggest lever: "
+            f"{lever_phrase}{lever_tail}."
+        )
+    if compacted:
+        # Flat-rate (message-capped) plans are not stretched by cache savings;
+        # their pressure is context length and compaction. Say that honestly.
+        longest = max(
+            (
+                request.usage.prompt_tokens
+                for session in report.sessions
+                for request in session.session.requests
+            ),
+            default=0,
+        )
+        tips.append(
+            f"Plan headroom for flat-rate users: {compacted} compaction(s) and a "
+            f"longest prompt of {longest:,} tokens. Message-capped plans are not "
+            "stretched by cache savings - the levers there are session length and "
+            "prefix stability, because every compaction re-processes your remaining "
+            "context."
         )
     has_cache_activity = report.cache_read > 0 or report.cache_write > 0
     if report.requests and not has_cache_activity:
