@@ -169,6 +169,21 @@ violates GitHub's terms, vendors check for it, and it would disqualify you.
   construction present in installed source, sonnet-5 resolves). Discussion
   #13 comment 21007308. Dated Gemini 4 cache-write pricing still held for
   0.6.10 on 2027-01-12.
+- 2027-01-02: `v0.6.10` released and **published to PyPI automatically** (run
+  `53287418625` all SUCCESS - 14th consecutive fully automatic release, and the
+  first live release through the freshly bumped checkout/setup-python/upload-
+  artifact/download-artifact majors). **Live watch mode**: `cachonomics watch
+  PATH...` polls transcripts and prints one line per NEW cache break as it
+  happens (first scan seeds silently; per-file mtime/size parse cache; `--once`
+  for cron/CI). Two new report tips: **Savings opportunity** (measured waste +
+  share of spend + biggest-lever cause, nothing projected) and **Plan headroom**
+  for flat-rate users on compaction (honest framing: message-capped plans are not
+  stretched by cache savings). Plus `report -o/--output FILE` (plain text
+  guaranteed) and the merge/discovery refactor out of cli.py for reuse. 290
+  tests. Clean-room `pip install cachonomics==0.6.10` verified: watch --once and
+  the savings tip both work in the installed build. Discussion #13 comment
+  21014112. Dated Gemini 4 cache-write pricing still held for the Jan-12 batch,
+  now numbered 0.6.11.
 - Upstream (active-contributor track): harness-sdk **#7630 MERGED**
   (2026-12-31T01:25Z, APPROVED) - fix for #7532 (Swarm shared_context
   leaked across calls). First merged external PR. Open: #7613, #7614,
