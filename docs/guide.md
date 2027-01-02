@@ -124,7 +124,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Rantax-Shavesh/cachonomics@v0.6.9
+      - uses: Rantax-Shavesh/cachonomics@v0.6.10
         with:
           path: transcripts/
           args: --fail-over-waste 1
