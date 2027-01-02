@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.9] - 2027-01-02
+
+### Changed
+
+- Parse hot paths now construct `Request` directly instead of going through
+  `dataclasses.replace` (the Claude dedupe, chain-resolution and grouping
+  paths, and the Gemini streaming-dedupe path). `dataclasses.replace` was
+  the single biggest parse-stage hotspot on large transcripts (~12us per
+  call, 200k calls on a 100k-record file); direct construction plus
+  skipping no-op copies cut parse time on the 100k fixture from ~7358 ms
+  to ~5683-6482 ms (total ~8451 -> ~6672-7711 ms) with 2.6M fewer
+  profiled calls. Behaviour is identical - same field values, frozen
+  dataclasses.
+
+### Added
+
+- Codex adapter robustness tests: the detection contract (extension
+  rejection, blank-line skipping, the 20-line peek limit, unreadable
+  paths, `.zst` gating on zstandard availability), non-dict payload
+  skipping, graceful degradation when `zstandard` is missing (helpful
+  error instead of a crash), and a zstd tail-flush edge case (records
+  without a trailing newline). Adapter coverage 87% -> 97%.
+
 ## [0.6.8] - 2027-01-02
 
 ### Changed
