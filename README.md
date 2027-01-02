@@ -39,6 +39,30 @@ tips
 
 Read the write-up: **[Your prompt cache is leaking money](https://rantax-shavesh.github.io/cachonomics/)** - and the deep-dive guide, **[How prompt caching actually bills you](https://rantax-shavesh.github.io/cachonomics/guide.html)**, plus the real-transcript **[case study](https://rantax-shavesh.github.io/cachonomics/case-study.html)**.
 
+## Real results, real transcripts
+
+No synthetic benchmarks - these are measurements of actual transcripts on
+disk (full methodology and history in the [case study](https://rantax-shavesh.github.io/cachonomics/case-study.html)):
+
+| Transcript | Requests | Cache hit | Est. cost | Est. waste |
+| --- | --- | --- | --- | --- |
+| Claude Code (3 sessions) | 187 | **0%** | $14.78 | - |
+| OpenCode (759 sessions) | 41,257 | **93%** | $11.34 | **$1.96** |
+| Gemini CLI | 3 | 54% | $0.007 | - |
+
+- **0% is a finding, not a bug**: the Claude Code transcripts had caching
+  effectively disabled - every request re-billed as fresh input. cachonomics
+  detects it and names it the single biggest saving available.
+- **93% still leaks**: the OpenCode history re-billed an estimated $1.96 of
+  prefix through cache breaks - attributable per request and gateable in CI
+  with `--fail-over-waste`.
+- **The tool caught its own bug**: an early version over-estimated the Claude
+  transcript at $44.33; the 0.6.1 pricing fix corrected it to $14.78. The
+  case study documents the whole arc, including what changed and why.
+
+Run `cachonomics report` - it reads the transcripts already on your disk and
+gives you your own numbers in about thirty seconds.
+
 ## Install
 
 ```console

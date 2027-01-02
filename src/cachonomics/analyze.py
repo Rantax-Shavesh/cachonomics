@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
@@ -321,6 +322,17 @@ def _as_utc(moment: datetime) -> datetime:
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
+def _grouped_extra_cost(brks: Iterable[CacheBreak]) -> float | None:
+    """Sum the extra cost of a group of breaks; None when nothing is priceable."""
+    costs = [brk.extra_cost for brk in brks if brk.extra_cost is not None]
+    return sum(costs) if costs else None
+
+
+def _money_sentence(amount: float | None) -> str:
+    """The dollar tail shared by the break tips: what the group re-billed."""
+    return f" Those re-billed an estimated ${amount:.2f} of prefix." if amount else ""
+
+
 def recommendations(report: Report) -> list[str]:
     """Human-readable suggestions derived from the report's patterns."""
     if not report.sessions or not report.requests:
@@ -330,20 +342,20 @@ def recommendations(report: Report) -> list[str]:
         ]
     tips: list[str] = []
     all_breaks = report.breaks
-    expired = sum(1 for brk in all_breaks if brk.cause == CAUSE_EXPIRED)
-    invalidated = sum(1 for brk in all_breaks if brk.cause == CAUSE_INVALIDATED)
-    compacted = sum(1 for brk in all_breaks if brk.cause == CAUSE_COMPACTED)
+    expired_breaks = [brk for brk in all_breaks if brk.cause == CAUSE_EXPIRED]
+    invalidated_breaks = [brk for brk in all_breaks if brk.cause == CAUSE_INVALIDATED]
+    compacted_breaks = [brk for brk in all_breaks if brk.cause == CAUSE_COMPACTED]
+    expired = len(expired_breaks)
+    invalidated = len(invalidated_breaks)
+    compacted = len(compacted_breaks)
     if expired:
         tips.append(
             f"{expired} cache break(s) followed an idle gap longer than the TTL. "
             "Batch prompts together, or enable the 1-hour cache for long-running sessions."
+            + _money_sentence(_grouped_extra_cost(expired_breaks))
         )
     if invalidated:
-        tools = Counter(
-            brk.tool_before
-            for brk in all_breaks
-            if brk.cause == CAUSE_INVALIDATED and brk.tool_before
-        )
+        tools = Counter(brk.tool_before for brk in invalidated_breaks if brk.tool_before)
         detail = ""
         if tools:
             top = ", ".join(f"{name} ({count})" for name, count in tools.most_common(3))
@@ -351,23 +363,35 @@ def recommendations(report: Report) -> list[str]:
         tips.append(
             f"{invalidated} break(s) happened mid-activity, where something changed the "
             f"prompt prefix (new tool output, file edits, model switch).{detail}"
+            + _money_sentence(_grouped_extra_cost(invalidated_breaks))
         )
     if compacted:
         tips.append(
             f"{compacted} break(s) came right after the context shrank sharply (compaction). "
             "Expected, but each one re-bills the remaining context."
+            + _money_sentence(_grouped_extra_cost(compacted_breaks))
         )
     has_cache_activity = report.cache_read > 0 or report.cache_write > 0
     if report.requests and not has_cache_activity:
+        money = (
+            f" At current table prices these requests cost ${report.cost:.2f}."
+            if report.cost
+            else ""
+        )
         tips.append(
             "No cache activity found in these transcripts: every request was billed as fresh "
             "input. Prompt caching may be disabled for this account or client - enabling it is "
-            "the single biggest saving available."
+            "the single biggest saving available." + money
         )
     elif report.requests >= 20 and report.hit_ratio < 0.7:
+        waste = (
+            f" Cache breaks re-billed an estimated ${report.wasted_cost:.2f}."
+            if report.wasted_cost
+            else ""
+        )
         tips.append(
             f"Overall cache hit ratio is {report.hit_ratio:.0%}. Long gaps between requests "
-            "and frequent context edits are the usual culprits."
+            "and frequent context edits are the usual culprits." + waste
         )
     if report.unknown_cost_requests:
         tips.append(

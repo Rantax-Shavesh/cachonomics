@@ -264,6 +264,23 @@ class AggregateTest(unittest.TestCase):
         self.assertTrue(any("idle gap" in tip for tip in tips))
         self.assertTrue(any("mid-activity" in tip for tip in tips))
 
+    def test_break_tips_carry_dollar_amounts(self) -> None:
+        # The fixture's breaks are priced, so the cause tips name the money
+        # they re-billed - the "real results" framing of the report.
+        report = build_report(claude.parse_file(FIXTURE), PRICING)
+        tips = recommendations(report)
+        self.assertTrue(any("re-billed an estimated $" in tip for tip in tips))
+
+    def test_cache_disabled_tip_carries_billed_cost(self) -> None:
+        t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        report = build_report(
+            [_session([_request(t0, 5000), _request(t0 + timedelta(seconds=600), 5000)])],
+            PRICING,
+        )
+        tips = recommendations(report)
+        tip = next(t for t in tips if "No cache activity" in t)
+        self.assertIn("At current table prices these requests cost $", tip)
+
     def test_empty_report_recommendation(self) -> None:
         tips = recommendations(build_report([], PRICING))
         self.assertTrue(any("No requests found" in tip for tip in tips))
