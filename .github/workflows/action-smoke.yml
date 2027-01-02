@@ -14,7 +14,7 @@ jobs:
     name: Composite action on the fixture
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run the local composite action (summary + annotations)
         uses: ./
         with:
